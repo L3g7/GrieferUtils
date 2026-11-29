@@ -19,7 +19,6 @@ import dev.l3g7.griefer_utils.core.events.render.RenderWorldLastEvent;
 import dev.l3g7.griefer_utils.core.util.ItemUtil;
 import dev.l3g7.griefer_utils.core.util.MinecraftUtil;
 import dev.l3g7.griefer_utils.core.util.render.GeometryRenderUtil;
-import dev.l3g7.griefer_utils.core.util.render.RenderUtil;
 import net.minecraft.client.gui.inventory.GuiChest;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.enchantment.EnchantmentHelper;
@@ -32,7 +31,6 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.MathHelper;
-import net.minecraft.util.Vec3;
 import org.lwjgl.opengl.GL11;
 
 import java.awt.*;
@@ -240,12 +238,14 @@ class BetterHopperVisualisation implements Disableable {
 			drawConnection(blockPos, 0xFF4040);
 
 		for (EntityItem entityItem : filteredConnections.values()) {
-			Vec3 camPos = RenderUtil.camPos();
 			Entity renderEntity = mc().getRenderViewEntity();
+			double x = entityItem.posX - renderEntity.lastTickPosX - (renderEntity.posX - renderEntity.lastTickPosX) * 1;
+			double y = entityItem.posY - renderEntity.lastTickPosY - (renderEntity.posY - renderEntity.lastTickPosY) * 1;
+			double z = entityItem.posZ - renderEntity.lastTickPosZ - (renderEntity.posZ - renderEntity.lastTickPosZ) * 1;
 			ItemStack stack = entityItem.getEntityItem();
 
 			GlStateManager.pushMatrix();
-			GlStateManager.translate(camPos.xCoord, camPos.yCoord, camPos.zCoord);
+			GlStateManager.translate(x, y, z);
 			double yaw = Math.toDegrees(MathHelper.atan2(entityItem.posX - renderEntity.posX, entityItem.posZ - renderEntity.posZ));
 			GlStateManager.rotate((float) yaw, 0, 1, 0);
 

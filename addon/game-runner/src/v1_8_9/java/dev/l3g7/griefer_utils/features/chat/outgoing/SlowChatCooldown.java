@@ -42,13 +42,14 @@ public class SlowChatCooldown extends Feature {
 	public void onMessage(MessageReceiveEvent event) {
 		String msg = event.message.getFormattedText();
 
-		if (msg.equals("§r§8[§r§6GrieferGames§r§8] §r§eDu kannst nur jede 10 Sekunden schreiben.§r"))
+		if (msg.equals("§r§8[§r§6GrieferGames§r§8] §r§eDu kannst nur jede 10 Sekunden schreiben.§r")) {
 			isSlowChatEnabled = true;
-		else if (msg.startsWith("§r§8[§r§6Chat§r§8] §r§e§lDer Chat wurde von §r"))
+		} else if (msg.startsWith("§r§8[§r§6Chat§r§8] §r§e§lDer Chat wurde von §r")) {
 			isSlowChatEnabled = msg.endsWith("§r§e§l verlangsamt.§r");
-		else if (msg.equals("§r§cPlease do not repeat the same (or similar) message.§r"))
+			ActionBar.set(null);
+		} else if (msg.equals("§r§cPlease do not repeat the same (or similar) message.§r")) {
 			timeoutEnd = System.currentTimeMillis() + 10_000;
-		else {
+		} else {
 			for (Pattern p : new Pattern[]{GLOBAL_RECEIVE_PATTERN, PLOTCHAT_RECEIVE_PATTERN}) {
 				Matcher matcher = p.matcher(msg);
 				if (!matcher.matches())
@@ -65,12 +66,14 @@ public class SlowChatCooldown extends Feature {
 	public void onServerSwitch(ServerSwitchEvent event) {
 		timeoutEnd = -1;
 		isSlowChatEnabled = false;
+		ActionBar.set(null);
 	}
 
 	@EventListener(triggerWhenDisabled = true)
 	public void onServerQuit(ServerQuitEvent event) {
 		timeoutEnd = -1;
 		isSlowChatEnabled = false;
+		ActionBar.set(null);
 	}
 
 	@EventListener

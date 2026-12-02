@@ -172,6 +172,13 @@ public class RedstoneHelper extends Feature implements RenderObject.Generator {
 			return new Dropper(state.getValue(BlockDispenser.FACING));
 		}
 
+		if (block == noteblock) {
+			if (!showNoteBlockPitch.get())
+				return null;
+
+			return new NoteBlock(-1, -1);
+		}
+
 		// Cauldron
 		if (block == cauldron) {
 			if (!showCauldronLevel.get())
@@ -379,14 +386,14 @@ public class RedstoneHelper extends Feature implements RenderObject.Generator {
 			// Sides
 			Quad baseXQuad = Quad.onXPlane(1, 1).translate(0.501, 0, 0);
 			compiler.setBrightness(dir.getAxis() == X ? 0xFF : 0xCE);
-			compiler.draw(tex(dir.getAxis() == Y ? "lateral_base" : "lateral_side"),
+			compiler.draw(tex("lateral_side"),
 				baseXQuad,
 				baseXQuad.translate(-1.002, 0, 0)
 			);
 
 			// Back
 			compiler.setBrightness(dir.getAxis() == X ? 0xCE : 0xFF);
-			compiler.draw(tex(dir.getAxis() == Y ? "vertical_back" : "horizontal_back"),
+			compiler.draw(tex("horizontal_back"),
 				baseXQuad.rotateY(90)
 			);
 		}
@@ -410,6 +417,11 @@ public class RedstoneHelper extends Feature implements RenderObject.Generator {
 		@Override
 		public boolean equals(RenderObject r) {
 			return r instanceof NoteBlock n && instrument == n.instrument && noteId == n.noteId;
+		}
+
+		@Override
+		public int priority() {
+			return noteId >= 0 && noteId <= 24 ? 1 : 0; // Prefer NoteBlocks with a noteId
 		}
 
 		@Override

@@ -56,6 +56,12 @@ public interface RenderObject {
 	boolean equals(RenderObject r);
 
 	/**
+	 * This RenderObject's priority.<br>
+	 * RenderObjects with a higher priority will replace ones with a lower priority at the same position.
+	 */
+	default int priority() { return 0; }
+
+	/**
 	 * How this RenderObject is rendered.<br>
 	 * Must be constant for each RenderObject.<br>
 	 */

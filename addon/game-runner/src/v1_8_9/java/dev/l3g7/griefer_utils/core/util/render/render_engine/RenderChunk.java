@@ -154,9 +154,20 @@ public class RenderChunk {
 		 * @param newRenderObject The RenderObject to add.
 		 */
 		public synchronized void add(BlockPos chunkPos, RenderObject newRenderObject) {
-			RenderObject oldRenderObject = this.renderObjects.put(chunkPos, newRenderObject);
+			RenderObject currentRenderObject = this.renderObjects.compute(chunkPos, (p, oldRenderObject) -> {
+				if (oldRenderObject == null)
+					return newRenderObject;
 
-			if (oldRenderObject == null || !oldRenderObject.equals(newRenderObject))
+				if (oldRenderObject.priority() > newRenderObject.priority())
+					return oldRenderObject;
+
+				if (!oldRenderObject.equals(newRenderObject))
+					return newRenderObject;
+
+				return oldRenderObject;
+			});
+
+			if (currentRenderObject == newRenderObject)
 				mustRecompile = true;
 		}
 

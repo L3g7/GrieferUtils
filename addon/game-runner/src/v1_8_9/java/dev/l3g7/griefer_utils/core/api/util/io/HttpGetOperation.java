@@ -16,6 +16,8 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * A wrapper class for reading the contents of a URL using HTTP GET.
@@ -23,6 +25,7 @@ import java.net.URISyntaxException;
 public class HttpGetOperation extends ReadOperation {
 
 	private final String url;
+	private final Map<String, String> headers = new HashMap<>();
 	private HttpURLConnection connection = null;
 
 	HttpGetOperation(String url) {
@@ -39,6 +42,7 @@ public class HttpGetOperation extends ReadOperation {
 			((HttpsURLConnection) connection).setSSLSocketFactory(CustomSSLSocketFactoryProvider.getCustomFactory());
 
 		connection.addRequestProperty("User-Agent", IO.getUserAgent());
+		headers.forEach(connection::addRequestProperty);
 		connection.setConnectTimeout(10000);
 		return connection;
 	}
@@ -46,6 +50,14 @@ public class HttpGetOperation extends ReadOperation {
 	@Override
 	protected String getType() {
 		return "HTTP GET";
+	}
+
+	public HttpGetOperation withRequestHeader(String name, String value) {
+		if (connection != null)
+			throw new IllegalStateException("Cannot set headers after read!");
+
+		headers.put(name, value);
+		return this;
 	}
 
 	/**

@@ -13,6 +13,7 @@ import com.google.gson.JsonObject;
 import dev.l3g7.griefer_utils.core.api.util.StringUtil;
 import dev.l3g7.griefer_utils.core.api.util.io.HttpGetOperation;
 import dev.l3g7.griefer_utils.core.api.util.io.IO;
+import net.minecraft.client.Minecraft;
 
 import java.util.Base64;
 
@@ -31,11 +32,41 @@ class JavaPlayerResolver extends PlayerResolver {
 
 	protected static Result load(PlayerListEntry entry) {
 		return Result.get(() -> {
+			tryLoadSelf(entry);
 			tryLoadFromMojang(entry);
 			tryLoadFromMcAPI(entry);
 			tryLoadFromPlayerDB(entry);
 			tryLoadFromLabyNet(entry);
 			return loadFromAshcon(entry);
+		});
+	}
+
+	private static void tryLoadSelf(PlayerListEntry entry) {
+		var session = Minecraft.getMinecraft().getSession();
+		if (session.getProfile().getId() == null)
+			// Not logged in
+			return;
+
+		if (entry.id == null ? !entry.name.equalsIgnoreCase(session.getUsername()) : !entry.id.equals(session.getPlayerID()))
+			// Not matching logged in player
+			return;
+
+		entry.id = session.getPlayerID();
+		entry.name = session.getUsername();
+
+		// Resolve using authenticated endpoint
+		tryLoad(() -> {
+			JsonObject res = IO.read("https://api.minecraftservices.com/minecraft/profile")
+				.withRequestHeader("Authorization", "Bearer " + session.getToken())
+				.asJsonObject();
+
+			for (JsonElement element : res.get("skins").getAsJsonArray()) {
+				var skin = element.getAsJsonObject();
+				if (skin.get("state").getAsString().equals("ACTIVE")) {
+					loadSkin(entry, IO.read(skin.get("url").getAsString()).asBytes());
+					break;
+				}
+			}
 		});
 	}
 

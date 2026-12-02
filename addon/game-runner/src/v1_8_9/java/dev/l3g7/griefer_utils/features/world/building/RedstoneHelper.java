@@ -192,7 +192,7 @@ public class RedstoneHelper extends Feature implements RenderObject.Generator {
 	}
 
 	@EventListener
-	private static void onNoteBlockPlay(NoteBlockPlayEvent event) {
+	private void onNoteBlockPlay(NoteBlockPlayEvent event) {
 		if (!showNoteBlockPitch.get())
 			return;
 

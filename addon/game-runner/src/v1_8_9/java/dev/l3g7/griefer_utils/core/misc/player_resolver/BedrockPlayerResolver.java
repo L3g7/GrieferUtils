@@ -49,7 +49,7 @@ class BedrockPlayerResolver extends PlayerResolver {
 			entry.id = profile.get("uuid").getAsString();
 
 			String url = profile.getAsJsonObject("decodedTexture").getAsJsonObject("textures").getAsJsonObject("SKIN").get("url").getAsString();
-			loadSkin(entry, IO.read(url).asBytes());
+			loadSkin(entry, url);
 		});
 	}
 
@@ -91,7 +91,7 @@ class BedrockPlayerResolver extends PlayerResolver {
 		entry.name = "!" + profile.displayName.replace(' ', '+');
 
 		String url = profile.avatar + "&height=128&width=128";
-		loadSkin(entry, IO.read(url).asBytes());
+		loadSkin(entry, url);
 		throw OK_FOUND;
 	}
 

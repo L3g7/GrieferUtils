@@ -8,20 +8,18 @@
 package dev.l3g7.griefer_utils.core.misc.player_resolver;
 
 import com.mojang.authlib.GameProfile;
+import com.mojang.authlib.minecraft.MinecraftProfileTexture;
 import dev.l3g7.griefer_utils.core.api.misc.ThreadFactory;
 import dev.l3g7.griefer_utils.core.api.misc.primitives.functions.Predicate;
 import dev.l3g7.griefer_utils.core.api.misc.primitives.functions.Runnable;
 import dev.l3g7.griefer_utils.core.api.misc.primitives.functions.Supplier;
+import dev.l3g7.griefer_utils.core.api.reflection.Reflection;
 import dev.l3g7.griefer_utils.core.api.util.io.HttpGetOperation;
 import dev.l3g7.griefer_utils.core.misc.TickScheduler;
 import net.minecraft.client.network.NetworkPlayerInfo;
-import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.util.ResourceLocation;
+import net.minecraft.client.renderer.ThreadDownloadImageData;
 
-import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
-import java.io.ByteArrayInputStream;
-import java.io.IOException;
 
 import static dev.l3g7.griefer_utils.core.misc.player_resolver.PlayerListEntry.NAME_LOOKUP_MAP;
 import static dev.l3g7.griefer_utils.core.misc.player_resolver.PlayerListEntry.UUID_LOOKUP_MAP;
@@ -83,14 +81,16 @@ public class PlayerResolver {
 			throw ERR_INVALID;
 	}
 
-	protected static void loadSkin(PlayerListEntry entry, byte[] texture) throws IOException {
-		BufferedImage img = ImageIO.read(new ByteArrayInputStream(texture));
-		entry.slim = img.getHeight() == 32;
-
+	protected static void loadSkin(PlayerListEntry entry, String url) {
 		TickScheduler.sync(() -> {
-			ResourceLocation location = new ResourceLocation("griefer_utils", "player_skins/" + entry.id + ".png");
-			mc().getTextureManager().loadTexture(location, new DynamicTexture(img));
-			entry.skin = location;
+			var skinManager = mc().getSkinManager();
+			entry.skin = skinManager.loadSkin(new MinecraftProfileTexture(url, null), MinecraftProfileTexture.Type.SKIN, (type, loc, tex) ->
+				TickScheduler.runNextClientTick(() -> {
+					entry.isLoaded = true;
+					ThreadDownloadImageData texture = (ThreadDownloadImageData) mc().getTextureManager().getTexture(loc);
+					BufferedImage img = Reflection.get(texture, "bufferedImage");
+					entry.slim = img.getHeight() == 32;
+				}));
 		});
 	}
 

@@ -62,7 +62,7 @@ class JavaPlayerResolver extends PlayerResolver {
 			for (JsonElement element : res.get("skins").getAsJsonArray()) {
 				var skin = element.getAsJsonObject();
 				if (skin.get("state").getAsString().equals("ACTIVE")) {
-					loadSkin(entry, IO.read(skin.get("url").getAsString()).asBytes());
+					loadSkin(entry, skin.get("url").getAsString());
 					break;
 				}
 			}
@@ -92,7 +92,7 @@ class JavaPlayerResolver extends PlayerResolver {
 
 				JsonObject data = IO.read(Base64.getDecoder().decode(property.get("value").getAsString())).asJsonObject();
 				String url = data.getAsJsonObject("textures").getAsJsonObject("SKIN").get("url").getAsString();
-				loadSkin(entry, IO.read(url).asBytes());
+				loadSkin(entry, url);
 			}
 		});
 	}
@@ -110,7 +110,7 @@ class JavaPlayerResolver extends PlayerResolver {
 			entry.id = profile.get("uuid").getAsString();
 
 			String url = profile.getAsJsonObject("decodedTexture").getAsJsonObject("textures").getAsJsonObject("SKIN").get("url").getAsString();
-			loadSkin(entry, IO.read(url).asBytes());
+			loadSkin(entry, url);
 		});
 	}
 
@@ -131,7 +131,7 @@ class JavaPlayerResolver extends PlayerResolver {
 			entry.name = "!" + profile.get("username").getAsString().replace(' ', '+');
 
 			String url = profile.get("skin_texture").getAsString();
-			loadSkin(entry, IO.read(url).asBytes());
+			loadSkin(entry, url);
 		});
 	}
 
@@ -165,7 +165,7 @@ class JavaPlayerResolver extends PlayerResolver {
 
 				String imageHash = skin.get("image_hash").getAsString();
 				String url = "https://texture.laby.net/" + imageHash + ".png";
-				loadSkin(entry, IO.read(url).asBytes());
+				loadSkin(entry, url);
 				break;
 			}
 

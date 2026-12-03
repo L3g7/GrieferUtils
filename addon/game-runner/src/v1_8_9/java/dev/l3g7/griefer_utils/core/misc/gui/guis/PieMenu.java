@@ -24,25 +24,28 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.ResourceLocation;
 import org.apache.commons.lang3.tuple.Pair;
+import org.joml.Vector2d;
 import org.lwjgl.opengl.GL11;
 
 import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import static dev.l3g7.griefer_utils.core.util.MinecraftUtil.*;
-import static java.lang.Integer.MAX_VALUE;
-import static java.lang.Integer.MIN_VALUE;
-import static java.lang.Math.PI;
 
 public abstract class PieMenu extends Gui implements Disableable {
 
+	private static final double RADIUS = 100;
+	private static final double MAX_MOUSE_RADIUS = 40;
+	private static final double HOVER_SCALE = 1.5;
 	public static final ResourceLocation MISC_MENU_POINT = new ResourceLocation("griefer_utils", "icons/menu_point.png");
 
-	private List<Pair<String, List<Pair<String, Runnable>>>> allPages = new ArrayList<>();
-	private Pair<String, List<Pair<String, Runnable>>> currentPage;
+	private List<Pair<String, List<PageEntry>>> allPages = new ArrayList<>();
+	private Pair<String, List<PageEntry>> currentPage;
 	private int page = 0;
 
+	private final Vector2d screenMiddle = new Vector2d();
 	private float lockedYaw = 0f;
 	private float lockedPitch = 0f;
 	private long selectionStarted;
@@ -66,8 +69,11 @@ public abstract class PieMenu extends Gui implements Disableable {
 		lockedPitch = player().rotationPitch;
 		CrosshairHider.hide();
 
-		this.allPages = allPages;
-		if (allPages.size() != 0)
+		this.allPages = allPages.stream().map(page -> {
+			return Pair.of(page.getKey(), PageEntry.convert(page.getValue()));
+		}).collect(Collectors.toList());
+
+		if (!allPages.isEmpty())
 			switchToPage(0);
 		else
 			currentPage = Pair.of("", new ArrayList<>());
@@ -104,148 +110,135 @@ public abstract class PieMenu extends Gui implements Disableable {
 		// Prevent mining / attacking
 		Reflection.set(mc(), "leftClickCounter", 2);
 
-		double radiusMouseBorder = DrawUtils.getHeight() / 12d;
-		double midX = DrawUtils.getWidth() / 2d;
-		double midY = DrawUtils.getHeight() / 2d;
+		screenMiddle.set(screenWidth() / 2d, screenHeight() / 2d);
+		Vector2d lockedCursor = new Vector2d(lockedYaw, lockedPitch);
 
-		double lockedX = lockedYaw;
-		double lockedY = lockedPitch;
-		if (lockedY + radiusMouseBorder > 90)
-			lockedY = 90 - (float) radiusMouseBorder;
-		if (lockedY - radiusMouseBorder < -90)
-			lockedY = -90 + (float) radiusMouseBorder;
+		// If the player is looking straight up / down, set the player's cursor to the edge instead of the center
+		if (lockedCursor.y + MAX_MOUSE_RADIUS > 90)
+			lockedCursor.y = 90 - (float) MAX_MOUSE_RADIUS;
+		if (lockedCursor.y - MAX_MOUSE_RADIUS < -90)
+			lockedCursor.y = -90 + (float) MAX_MOUSE_RADIUS;
 
-		double radius = DrawUtils.getHeight() / 4d;
-		double offsetX = lockedX - player().rotationYaw;
-		double offsetY = lockedY - player().rotationPitch;
-		double distance = Math.sqrt(offsetX * offsetX + offsetY * offsetY);
-		double cursorX = midX - offsetX * 1.5;
-		double cursorY = midY - offsetY * 1.5;
-		DrawUtils.drawCenteredString(name(), midX += offsetX, (midY += offsetY) - radius / 2.5);
+		Vector2d relativeCursor = lockedCursor.sub(player().rotationYaw, player().rotationPitch, new Vector2d());
+		Vector2d absoluteCursor = screenMiddle.sub(relativeCursor.mul(1.5, new Vector2d()), new Vector2d());
+		screenMiddle.add(relativeCursor);
 
+		// Draw player name
+		DrawUtils.drawCenteredString(name(), screenMiddle.x, screenMiddle.y - RADIUS / 2.5);
 
+		// Draw skull
 		long timePassed = System.currentTimeMillis() - selectionStarted;
 		float animation = timePassed > 270f ? 1 : (float) Math.sin(timePassed / 200f);
-		float skullScale = (20f + (float) radius / 2f) * animation;
+		float skullScale = (20f + (float) RADIUS / 2f) * animation;
 
 		GlStateManager.pushMatrix();
-		GlStateManager.translate(midX, midY, 0);
+		GlStateManager.translate(screenMiddle.x, screenMiddle.y, 0);
 		GlStateManager.scale(skullScale, skullScale, skullScale);
-		GlStateManager.rotate((float) (cursorY - midY), -1, 0, 0);
-		GlStateManager.rotate((float) (cursorX - midX), 0, 1, 0);
+		GlStateManager.rotate((float) (absoluteCursor.y - screenMiddle.y), -1, 0, 0);
+		GlStateManager.rotate((float) (absoluteCursor.x - screenMiddle.x), 0, 1, 0);
 		GlStateManager.disableLighting();
 		DrawUtils.renderSkull(player().getGameProfile());
 		GlStateManager.popMatrix();
 		GlStateManager.pushMatrix();
 
+		// Draw entries
+		int entryCount = currentPage.getValue().size();
+		int selectedEntry = -1;
+
+		if (relativeCursor.length() > 20) {
+			double cursorAngle = Math.toDegrees(new Vector2d(1, 0).angle(relativeCursor)) + 180;
+			double entrySize = 360d / entryCount;
+			selectedEntry = (int) ((cursorAngle + entrySize / 2) / entrySize) % entryCount;
+		}
+
 		hoveredRunnable = null;
-		for (int i = 0; i < currentPage.getValue().size(); i++)
-			drawUnit(currentPage.getValue().get(i), midX, midY, radius, currentPage.getValue().size(), i, cursorX, cursorY, distance);
+		for (int i = 0; i < entryCount; i++) {
+			PageEntry entry = currentPage.getValue().get(i);
+			boolean isHovered = i == selectedEntry;
+			drawEntry(entry, screenMiddle, isHovered);
+			if (isHovered) {
+				hoveredRunnable = entry.onExecute;
+			}
+		}
 
 		GlStateManager.disableAlpha();
 		GlStateManager.disableBlend();
 		GlStateManager.popMatrix();
 
-		if (offsetX == 0 && offsetY == 0) {
-			cursorX = (int) cursorX;
-			cursorY = (int) cursorY;
-		}
-
 		// draw crosshair
-		DrawUtils.drawRect(cursorX, cursorY - 4, cursorX + 1, cursorY + 5, MAX_VALUE);
-		DrawUtils.drawRect(cursorX - 4, cursorY, cursorX + 5, cursorY + 1, MAX_VALUE);
+		DrawUtils.drawRect(absoluteCursor.x, absoluteCursor.y - 4, absoluteCursor.x + 1, absoluteCursor.y + 5, Integer.MAX_VALUE);
+		DrawUtils.drawRect(absoluteCursor.x - 4, absoluteCursor.y, absoluteCursor.x + 5, absoluteCursor.y + 1, Integer.MAX_VALUE);
 
-		DrawUtils.drawCenteredString(currentPage.getKey(), midX, midY + radius * 1.25);
-		int currentPage = allPages.size() == 0 ? 0 : page + 1;
-		DrawUtils.drawCenteredString(currentPage + "/" + allPages.size(), midX, midY + radius * 1.25 + radius / 7);
+		// Draw page title
+		double pageInfoY = screenMiddle.y + RADIUS * 1.25;
+		DrawUtils.drawCenteredString(currentPage.getKey(), screenMiddle.x, pageInfoY);
+
+		// Draw page position
+		int currentPage = allPages.isEmpty() ? 0 : page + 1;
+		pageInfoY += mc().fontRendererObj.FONT_HEIGHT * 1.5;
+		DrawUtils.drawCenteredString(currentPage + "/" + allPages.size(), screenMiddle.x, pageInfoY);
 	}
 
-	@SuppressWarnings("DuplicateExpressions")
-	private void drawUnit(Pair<String, Runnable> entry, double midX, double midY, double radius, int amount, int index, double cursorX, double cursorY, double distance) {
+	private void drawEntry(PageEntry entry, Vector2d screenMiddle, boolean isHovered) {
 		long timePassed = System.currentTimeMillis() - (this.selectionStarted - 1072L);
 		float animation = (float) (timePassed < 1572L ? Math.sin((float) timePassed / 1000f) : 1);
-		double tau = PI * 2;
-		double destinationShift = 3.0707963267948966;
-		double shift = destinationShift / (double) (animation * animation);
+		double destinationShift = 0;//3.0707963267948966;
+		double animationShift = destinationShift / (double) (animation * animation);
 
-		double xNext = midX + radius * 2 * Math.cos((index + 1) * tau / amount + shift);
-		double yNext = midY + radius * 2 * Math.sin((index + 1) * tau / amount + shift);
-		double xAfterNext = midX + radius * 2 * Math.cos((index + 2) * tau / amount + shift);
-		double yAfterNext = midY + radius * 2 * Math.sin((index + 2) * tau / amount + shift);
+		double angleRadians = Math.toRadians(entry.angle());
 
-		double idk = (index + 1.5) * tau / amount;
-		double x = midX + radius * Math.cos(idk + shift);
-		double y = midY + radius * Math.sin(idk + shift);
-		double finalDestX = midX + radius * Math.cos(idk + destinationShift);
-		boolean insideOfTwo = cursorY > midY && index == 0 || cursorY < midY && index != 0;
-		boolean inside = amount > 2 ? isInside(cursorX, cursorY, xAfterNext, yAfterNext, midX, midY, xNext, yNext) : amount == 1 || insideOfTwo;
-		boolean hover = distance > 10 && inside && timePassed > 1500L;
-		double size = radius / 70;
-		if (size < 3)
-			size = 1;
-
-		double textureWidth = 9 * size;
-		double textureHeight = 9 * size;
+		double scale = isHovered ? HOVER_SCALE : 1;
 
 		Minecraft.getMinecraft().getTextureManager().bindTexture(MISC_MENU_POINT);
+		RenderUtil.glColor(new Color(isHovered ? 0x33FF33 : 0x3BB3FF));
+		double tagSize = isHovered ? 9 * HOVER_SCALE : 9;
+		DrawUtils.drawTexture(
+			screenMiddle.x + PieMenu.RADIUS * Math.cos(angleRadians) - tagSize/2d,
+			screenMiddle.y + PieMenu.RADIUS * Math.sin(angleRadians) - tagSize/2d,
+			256, 256, tagSize, tagSize, Float.NaN
+		);
 
-		RenderUtil.glColor(new Color(hover ? 0x33FF33 : 0x3BB3FF));
-
-		if (finalDestX - midX > -10 && finalDestX - midX < 10) {
-			DrawUtils.drawTexture(x - textureWidth / 2, y - 13, 256, 256, textureWidth, textureHeight, Float.NaN);
-			drawOptionTag(entry.getKey(), x, y, hover, radius, 0);
-		} else if (finalDestX > midX) {
-			DrawUtils.drawTexture(x - 13 * size, y, 256, 256, textureWidth, textureHeight, Float.NaN);
-			drawOptionTag(entry.getKey(), x, y, hover, radius, 1);
-		} else {
-			DrawUtils.drawTexture(x + 4, y, 256, 256, textureWidth, textureHeight, Float.NaN);
-			drawOptionTag(entry.getKey(), x, y, hover, radius, -1);
-		}
-
-		if (hover)
-			hoveredRunnable = entry.getValue();
+		double paddingToTag = 9 * scale;
+		drawUnitTitle(
+			entry.name,
+			screenMiddle.x + (PieMenu.RADIUS + paddingToTag) * Math.cos(angleRadians),
+			screenMiddle.y + (PieMenu.RADIUS + paddingToTag) * Math.sin(angleRadians),
+			isHovered, entry.quadrant()
+		);
 
 		GL11.glLineWidth(2);
 		GlStateManager.enableAlpha();
 		GlStateManager.enableBlend();
 	}
 
-	private void drawOptionTag(String displayName, double x, double y, boolean hover, double radius, int alignment) {
+	private void drawUnitTitle(String displayName, double x, double y, boolean hover, Quadrant quadrant) {
 		int stringWidth = DrawUtils.getStringWidth(displayName);
-		int tagPadding = hover ? 3 : 2;
-		double size = radius / 70;
-		if (size < 3)
-			size = 1;
+		int fontHeight = mc().fontRendererObj.FONT_HEIGHT;
 
-		int tagHeight = (int) (9 * size);
-		stringWidth = (int) (stringWidth * size);
-		double tagX = x;
-		double tagY = y + tagHeight;
+		// Setup
+		x -= stringWidth * quadrant.xOffsetScale;
+		y -= fontHeight * quadrant.yOffsetScale;
 
-		if (alignment < 0)
-			tagX = x - stringWidth;
-		else if (alignment == 0)
-			tagX = x - stringWidth / 2d;
+		double size = hover ? HOVER_SCALE : 1;
 
-		DrawUtils.drawRect(tagX - tagPadding, tagY - tagHeight - tagPadding, tagX + stringWidth + tagPadding, tagY + tagPadding, 0x64141414);
-		DrawUtils.drawRectBorder(tagX - tagPadding - 1, tagY - tagHeight - tagPadding - 1, tagX + stringWidth + tagPadding + 1, tagY + tagPadding + 1, hover ? MAX_VALUE : MIN_VALUE, 1);
+		GlStateManager.pushMatrix();
+		GlStateManager.scale(size, size, size);
+		x /= size;
+		y /= size;
 
-		switch (alignment) {
-			case -1 -> DrawUtils.drawRightString(displayName, x, y, size);
-			case 0 -> DrawUtils.drawCenteredString(displayName, x, y, size);
-			case 1 -> DrawUtils.drawString(displayName, x, y, size);
-		}
-	}
+		// Text background
+		double padding = 3;
+		double left = x - padding;
+		double top = y - padding;
+		double right = x + stringWidth + padding;
+		double bottom = y + fontHeight + padding;
+		DrawUtils.drawRect(left, top, right, bottom, 0x64141414);
+		DrawUtils.drawRectBorder(left, top, right, bottom, hover ? Integer.MAX_VALUE : Integer.MIN_VALUE, 1);
 
-	private double sign(double px1, double py1, double px2, double py2, double px3, double py3) {
-		return (px1 - px3) * (py2 - py3) - (px2 - px3) * (py1 - py3);
-	}
+		// Text
+		mc().fontRendererObj.drawString(displayName, (float) x, (float) y, 0xFFFFFF, true);
 
-	private boolean isInside(double pointX, double pointY, double px1, double py1, double px2, double py2, double px3, double py3) {
-		boolean b1 = sign(pointX, pointY, px1, py1, px2, py2) < 0;
-		boolean b2 = sign(pointX, pointY, px2, py2, px3, py3) < 0;
-		boolean b3 = sign(pointX, pointY, px3, py3, px1, py1) < 0;
-		return b1 == b2 && b2 == b3;
+		GlStateManager.popMatrix();
 	}
 
 	@EventListener
@@ -253,25 +246,24 @@ public abstract class PieMenu extends Gui implements Disableable {
 		if (player() == null)
 			return;
 
-		double radius = (double) DrawUtils.getHeight() / 4 / 3;
 		float centerX = this.lockedYaw;
 		float centerY = this.lockedPitch;
 
-		if (centerY + radius > 90)
-			centerY = 90 - (float) radius;
-		if (centerY - radius < -90)
-			centerY = (float) (-90 + radius);
+		if (centerY + MAX_MOUSE_RADIUS > 90)
+			centerY = 90 - (float) MAX_MOUSE_RADIUS;
+		if (centerY - MAX_MOUSE_RADIUS < -90)
+			centerY = (float) (-90 + MAX_MOUSE_RADIUS);
 
 		double distanceY = centerY - player().rotationPitch;
 		double distanceX = centerX - player().rotationYaw;
 		double distance = Math.sqrt(distanceX * distanceX + distanceY * distanceY);
 
-		if (!(distance > radius))
+		if (!(distance > MAX_MOUSE_RADIUS))
 			return;
 
 		double fromOriginToObjectX = player().rotationYaw - centerX;
 		double fromOriginToObjectY = player().rotationPitch - centerY;
-		double multiplier = radius / distance;
+		double multiplier = MAX_MOUSE_RADIUS / distance;
 		player().rotationYaw = player().prevRotationYaw = (float) (centerX + fromOriginToObjectX * multiplier);
 		player().rotationPitch = player().prevRotationPitch = (float) (centerY + fromOriginToObjectY * multiplier);
 	}
@@ -295,7 +287,7 @@ public abstract class PieMenu extends Gui implements Disableable {
 	}
 
 	private void switchToPage(int target) {
-		if (allPages.size() == 0)
+		if (allPages.isEmpty())
 			return;
 
 		page = MathHelper.clamp_int(target, 0, allPages.size() - 1);
@@ -305,6 +297,42 @@ public abstract class PieMenu extends Gui implements Disableable {
 	@Override
 	public boolean isEnabled() {
 		return open;
+	}
+
+	private record PageEntry(String name, Runnable onExecute, double angle) {
+
+		public Quadrant quadrant() {
+			return Quadrant.values()[(int) (angle / 90)];
+		}
+
+		public static List<PageEntry> convert(List<Pair<String, Runnable>> entries) {
+			double anglePerEntry = 360d / entries.size();
+
+			List<PageEntry> result = new ArrayList<>(entries.size());
+			for (int i = 0; i < entries.size(); i++) {
+				Pair<String, Runnable> entry = entries.get(i);
+				double angle = anglePerEntry * i;
+				result.add(new PageEntry(entry.getKey(), entry.getRight(), angle));
+			}
+
+			return result;
+		}
+
+	}
+
+	private enum Quadrant {
+		RIGHT(0, 0.5),
+		DOWN(0.5, 0),
+		LEFT(1, 0.5),
+		UP(0.5, 1);
+
+		public final double xOffsetScale;
+		public final double yOffsetScale;
+
+		Quadrant(double xOffsetScale, double yOffsetScale) {
+			this.xOffsetScale = xOffsetScale;
+			this.yOffsetScale = yOffsetScale;
+		}
 	}
 
 }

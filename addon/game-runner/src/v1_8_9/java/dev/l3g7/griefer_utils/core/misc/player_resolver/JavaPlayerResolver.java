@@ -36,8 +36,7 @@ class JavaPlayerResolver extends PlayerResolver {
 			tryLoadFromMojang(entry);
 			tryLoadFromMcAPI(entry);
 			tryLoadFromPlayerDB(entry);
-			tryLoadFromLabyNet(entry);
-			return loadFromAshcon(entry);
+			return loadFromLabyNet(entry);
 		});
 	}
 
@@ -136,8 +135,8 @@ class JavaPlayerResolver extends PlayerResolver {
 		});
 	}
 
-	private static void tryLoadFromLabyNet(PlayerListEntry entry) {
-		Result.tryLoad(() -> {
+	private static Result loadFromLabyNet(PlayerListEntry entry) {
+		return Result.get(() -> {
 			// Resolve UUID
 			if (entry.id == null) {
 				HttpGetOperation op = IO.read("https://laby.net/api/v3/user/" + entry.name + "/uniqueId");
@@ -169,20 +168,6 @@ class JavaPlayerResolver extends PlayerResolver {
 				loadSkin(entry, IO.read(url).asBytes());
 				break;
 			}
-		});
-	}
-
-	private static Result loadFromAshcon(PlayerListEntry entry) {
-		return Result.get(() -> {
-			HttpGetOperation op = IO.read("https://api.ashcon.app/mojang/v2/user/" + getNameOrUUID(entry));
-			checkHttpCode(op, 403); // Who TF uses 403 as not found
-			JsonObject profile = op.asJsonObject();
-
-			entry.name = profile.get("username").getAsString();
-			entry.id = profile.get("uuid").getAsString();
-
-			String skinData = profile.getAsJsonObject("textures").getAsJsonObject("skin").get("data").getAsString();
-			loadSkin(entry, Base64.getDecoder().decode(skinData));
 
 			return FOUND;
 		});

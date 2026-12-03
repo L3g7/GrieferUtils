@@ -76,11 +76,7 @@ public class PlayerResolver {
 	}
 
 	protected static void checkHttpCode(HttpGetOperation op) {
-		checkHttpCode(op, 404);
-	}
-
-	protected static void checkHttpCode(HttpGetOperation op, int notFound) {
-		if (op.getResponseCode() == notFound || op.getResponseCode() == 204)
+		if (op.getResponseCode() == 404 || op.getResponseCode() == 204)
 			throw ERR_NOT_FOUND;
 
 		if (op.getResponseCode() != 200)

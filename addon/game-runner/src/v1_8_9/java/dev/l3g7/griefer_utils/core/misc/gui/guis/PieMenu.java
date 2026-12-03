@@ -10,6 +10,7 @@ package dev.l3g7.griefer_utils.core.misc.gui.guis;
 import dev.l3g7.griefer_utils.core.api.event_bus.Disableable;
 import dev.l3g7.griefer_utils.core.api.event_bus.EventListener;
 import dev.l3g7.griefer_utils.core.api.event_bus.EventRegisterer;
+import dev.l3g7.griefer_utils.core.api.misc.Vec2d;
 import dev.l3g7.griefer_utils.core.api.reflection.Reflection;
 import dev.l3g7.griefer_utils.core.events.GuiScreenEvent.GuiOpenEvent;
 import dev.l3g7.griefer_utils.core.events.MouseEvent;
@@ -24,7 +25,6 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.ResourceLocation;
 import org.apache.commons.lang3.tuple.Pair;
-import org.joml.Vector2d;
 import org.lwjgl.opengl.GL11;
 
 import java.awt.*;
@@ -45,7 +45,6 @@ public abstract class PieMenu extends Gui implements Disableable {
 	private Pair<String, List<PageEntry>> currentPage;
 	private int page = 0;
 
-	private final Vector2d screenMiddle = new Vector2d();
 	private float lockedYaw = 0f;
 	private float lockedPitch = 0f;
 	private long selectionStarted;
@@ -110,21 +109,21 @@ public abstract class PieMenu extends Gui implements Disableable {
 		// Prevent mining / attacking
 		Reflection.set(mc(), "leftClickCounter", 2);
 
-		screenMiddle.set(screenWidth() / 2d, screenHeight() / 2d);
-		Vector2d lockedCursor = new Vector2d(lockedYaw, lockedPitch);
+		Vec2d lockedCursor = new Vec2d(lockedYaw, lockedPitch);
 
 		// If the player is looking straight up / down, set the player's cursor to the edge instead of the center
-		if (lockedCursor.y + MAX_MOUSE_RADIUS > 90)
-			lockedCursor.y = 90 - (float) MAX_MOUSE_RADIUS;
-		if (lockedCursor.y - MAX_MOUSE_RADIUS < -90)
-			lockedCursor.y = -90 + (float) MAX_MOUSE_RADIUS;
+		if (lockedCursor.y() + MAX_MOUSE_RADIUS > 90)
+			lockedCursor = new Vec2d(lockedCursor.x(), 90 - (float) MAX_MOUSE_RADIUS);
+		else if (lockedCursor.y() - MAX_MOUSE_RADIUS < -90)
+			lockedCursor = new Vec2d(lockedCursor.x(), -90 + (float) MAX_MOUSE_RADIUS);
 
-		Vector2d relativeCursor = lockedCursor.sub(player().rotationYaw, player().rotationPitch, new Vector2d());
-		Vector2d absoluteCursor = screenMiddle.sub(relativeCursor.mul(1.5, new Vector2d()), new Vector2d());
-		screenMiddle.add(relativeCursor);
+		Vec2d screenMiddle = new Vec2d(screenWidth() / 2d, screenHeight() / 2d);
+		Vec2d relativeCursor = lockedCursor.sub(new Vec2d(player().rotationYaw, player().rotationPitch));
+		Vec2d absoluteCursor = screenMiddle.sub(relativeCursor.mul(1.5));
+		screenMiddle = screenMiddle.add(relativeCursor);
 
 		// Draw player name
-		DrawUtils.drawCenteredString(name(), screenMiddle.x, screenMiddle.y - RADIUS / 2.5);
+		DrawUtils.drawCenteredString(name(), screenMiddle.x(), screenMiddle.y() - RADIUS / 2.5);
 
 		// Draw skull
 		long timePassed = System.currentTimeMillis() - selectionStarted;
@@ -132,10 +131,10 @@ public abstract class PieMenu extends Gui implements Disableable {
 		float skullScale = (20f + (float) RADIUS / 2f) * animation;
 
 		GlStateManager.pushMatrix();
-		GlStateManager.translate(screenMiddle.x, screenMiddle.y, 0);
+		GlStateManager.translate(screenMiddle.x(), screenMiddle.y(), 0);
 		GlStateManager.scale(skullScale, skullScale, skullScale);
-		GlStateManager.rotate((float) (absoluteCursor.y - screenMiddle.y), -1, 0, 0);
-		GlStateManager.rotate((float) (absoluteCursor.x - screenMiddle.x), 0, 1, 0);
+		GlStateManager.rotate((float) (absoluteCursor.y() - screenMiddle.y()), -1, 0, 0);
+		GlStateManager.rotate((float) (absoluteCursor.x() - screenMiddle.x()), 0, 1, 0);
 		GlStateManager.disableLighting();
 		DrawUtils.renderSkull(player().getGameProfile());
 		GlStateManager.popMatrix();
@@ -146,7 +145,7 @@ public abstract class PieMenu extends Gui implements Disableable {
 		int selectedEntry = -1;
 
 		if (relativeCursor.length() > 20) {
-			double cursorAngle = Math.toDegrees(new Vector2d(1, 0).angle(relativeCursor)) + 180;
+			double cursorAngle = Math.toDegrees(relativeCursor.angle()) + 180;
 			double entrySize = 360d / entryCount;
 			selectedEntry = (int) ((cursorAngle + entrySize / 2) / entrySize) % entryCount;
 		}
@@ -166,20 +165,20 @@ public abstract class PieMenu extends Gui implements Disableable {
 		GlStateManager.popMatrix();
 
 		// draw crosshair
-		DrawUtils.drawRect(absoluteCursor.x, absoluteCursor.y - 4, absoluteCursor.x + 1, absoluteCursor.y + 5, Integer.MAX_VALUE);
-		DrawUtils.drawRect(absoluteCursor.x - 4, absoluteCursor.y, absoluteCursor.x + 5, absoluteCursor.y + 1, Integer.MAX_VALUE);
+		DrawUtils.drawRect(absoluteCursor.x(), absoluteCursor.y() - 4, absoluteCursor.x() + 1, absoluteCursor.y() + 5, Integer.MAX_VALUE);
+		DrawUtils.drawRect(absoluteCursor.x() - 4, absoluteCursor.y(), absoluteCursor.x() + 5, absoluteCursor.y() + 1, Integer.MAX_VALUE);
 
 		// Draw page title
-		double pageInfoY = screenMiddle.y + RADIUS * 1.25;
-		DrawUtils.drawCenteredString(currentPage.getKey(), screenMiddle.x, pageInfoY);
+		double pageInfoY = screenMiddle.y() + RADIUS * 1.25;
+		DrawUtils.drawCenteredString(currentPage.getKey(), screenMiddle.x(), pageInfoY);
 
 		// Draw page position
 		int currentPage = allPages.isEmpty() ? 0 : page + 1;
 		pageInfoY += mc().fontRendererObj.FONT_HEIGHT * 1.5;
-		DrawUtils.drawCenteredString(currentPage + "/" + allPages.size(), screenMiddle.x, pageInfoY);
+		DrawUtils.drawCenteredString(currentPage + "/" + allPages.size(), screenMiddle.x(), pageInfoY);
 	}
 
-	private void drawEntry(PageEntry entry, Vector2d screenMiddle, boolean isHovered) {
+	private void drawEntry(PageEntry entry, Vec2d screenMiddle, boolean isHovered) {
 		long timePassed = System.currentTimeMillis() - (this.selectionStarted - 1072L);
 		float animation = (float) (timePassed < 1572L ? Math.sin((float) timePassed / 1000f) : 1);
 		double destinationShift = 0;//3.0707963267948966;
@@ -193,16 +192,16 @@ public abstract class PieMenu extends Gui implements Disableable {
 		RenderUtil.glColor(new Color(isHovered ? 0x33FF33 : 0x3BB3FF));
 		double tagSize = isHovered ? 9 * HOVER_SCALE : 9;
 		DrawUtils.drawTexture(
-			screenMiddle.x + PieMenu.RADIUS * Math.cos(angleRadians) - tagSize/2d,
-			screenMiddle.y + PieMenu.RADIUS * Math.sin(angleRadians) - tagSize/2d,
+			screenMiddle.x() + PieMenu.RADIUS * Math.cos(angleRadians) - tagSize/2d,
+			screenMiddle.y() + PieMenu.RADIUS * Math.sin(angleRadians) - tagSize/2d,
 			256, 256, tagSize, tagSize, Float.NaN
 		);
 
 		double paddingToTag = 9 * scale;
 		drawUnitTitle(
 			entry.name,
-			screenMiddle.x + (PieMenu.RADIUS + paddingToTag) * Math.cos(angleRadians),
-			screenMiddle.y + (PieMenu.RADIUS + paddingToTag) * Math.sin(angleRadians),
+			screenMiddle.x() + (PieMenu.RADIUS + paddingToTag) * Math.cos(angleRadians),
+			screenMiddle.y() + (PieMenu.RADIUS + paddingToTag) * Math.sin(angleRadians),
 			isHovered, entry.quadrant()
 		);
 

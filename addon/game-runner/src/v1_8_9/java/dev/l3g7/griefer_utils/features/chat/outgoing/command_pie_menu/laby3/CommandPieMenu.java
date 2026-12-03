@@ -35,6 +35,12 @@ public class CommandPieMenu extends Feature {
 
 	private final PieMenu pieMenu = new PieMenu();
 
+	private final SwitchSetting animation = SwitchSetting.create()
+		.name("Animation")
+		.description("Ob die Öffnen-Animation abgespielt werden soll.")
+		.icon("color_palette")
+		.defaultValue(true);
+
 	private final KeySetting key = KeySetting.create()
 		.name("Taste")
 		.icon("key")
@@ -44,7 +50,7 @@ public class CommandPieMenu extends Feature {
 				return;
 
 			if (p) {
-				pieMenu.open(false, (SettingsElement) getMainElement());
+				pieMenu.open(animation.get(), (SettingsElement) getMainElement());
 				return;
 			}
 
@@ -66,7 +72,7 @@ public class CommandPieMenu extends Feature {
 		.name("Befehlsradialmenü")
 		.description("Ein Radialmenü zum schnellen Ausführen von Citybuild-bezogenen Befehlen.")
 		.icon("command_menu")
-		.subSettings(key, newEntrySetting);
+		.subSettings(key, animation, newEntrySetting);
 
 	public static CommandPieMenu get() {
 		return get(CommandPieMenu.class);

@@ -42,6 +42,12 @@ public class Recraft extends Feature {
 				tempRecording.getCore().play(false);
 		});
 
+	private final SwitchSetting animation = SwitchSetting.create()
+		.name("Animation")
+		.description("Ob die Öffnen-Animation abgespielt werden soll.")
+		.icon("command_menu")
+		.defaultValue(true);
+
 	private final KeySetting openPieMenu = KeySetting.create()
 		.name("Radialmenü öffnen")
 		.icon("key")
@@ -51,7 +57,7 @@ public class Recraft extends Feature {
 				return;
 
 			if (p) {
-				recraftBridge.openPieMenu(false);
+				recraftBridge.openPieMenu(animation.get());
 				return;
 			}
 
@@ -63,7 +69,7 @@ public class Recraft extends Feature {
 		.name("Recraft")
 		.description("Wiederholt \"/rezepte\" oder \"/craft\" Aufrufe oder dekomprimiert Items.\n\nVielen Dank an Pleezon/AntiBannSystem für die Hilfe beim AutoCrafter §c❤")
 		.icon("crafting_table")
-		.subSettings(repeatLastRecording, HeaderSetting.create(), openPieMenu, HeaderSetting.create(), recraftBridge.getPagesSetting());
+		.subSettings(repeatLastRecording, HeaderSetting.create(), openPieMenu, animation, HeaderSetting.create(), recraftBridge.getPagesSetting());
 
 	public static Recraft get() {
 		return get(Recraft.class);

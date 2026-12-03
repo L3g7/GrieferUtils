@@ -11,6 +11,7 @@ import dev.l3g7.griefer_utils.core.api.event_bus.Disableable;
 import dev.l3g7.griefer_utils.core.api.event_bus.EventListener;
 import dev.l3g7.griefer_utils.core.api.event_bus.EventRegisterer;
 import dev.l3g7.griefer_utils.core.api.misc.Vec2d;
+import dev.l3g7.griefer_utils.core.api.misc.primitives.functions.Function;
 import dev.l3g7.griefer_utils.core.api.reflection.Reflection;
 import dev.l3g7.griefer_utils.core.events.GuiScreenEvent.GuiOpenEvent;
 import dev.l3g7.griefer_utils.core.events.MouseEvent;
@@ -47,10 +48,11 @@ public abstract class PieMenu extends Gui implements Disableable {
 	private List<Pair<String, List<PageEntry>>> allPages = new ArrayList<>();
 	private Pair<String, List<PageEntry>> currentPage;
 	private int page = 0;
+	private boolean isAnimationEnabled;
 
 	private float lockedYaw = 0f;
 	private float lockedPitch = 0f;
-	private long selectionStarted;
+	private final Curve openAnimation = Curve.withDuration(400);
 	protected boolean open = false;
 	private Runnable hoveredRunnable = null;
 
@@ -62,10 +64,9 @@ public abstract class PieMenu extends Gui implements Disableable {
 		if (open)
 			return;
 
+		isAnimationEnabled = animation;
 		open = true;
-		selectionStarted = System.currentTimeMillis();
-		if (!animation)
-			selectionStarted -= 1572;
+		openAnimation.start();
 
 		lockedYaw = player().rotationYaw;
 		lockedPitch = player().rotationPitch;
@@ -133,13 +134,13 @@ public abstract class PieMenu extends Gui implements Disableable {
 		Vec2d absoluteCursor = screenMiddle.sub(relativeCursor.mul(1.5));
 		screenMiddle = screenMiddle.add(relativeCursor);
 
+		double innerRadius = INNER_RADIUS * (2/3d + 1/3d * interpolate(openAnimation, 1));
+
 		// Draw player name
-		DrawUtils.drawCenteredString(name(), screenMiddle.x(), screenMiddle.y() - INNER_RADIUS / 2.5);
+		DrawUtils.drawCenteredString(name(), screenMiddle.x(), screenMiddle.y() - innerRadius / 2.5);
 
 		// Draw skull
-		long timePassed = System.currentTimeMillis() - selectionStarted;
-		float animation = timePassed > 270f ? 1 : (float) Math.sin(timePassed / 200f);
-		float skullScale = (20f + (float) INNER_RADIUS / 2f) * animation;
+		double skullScale = interpolate(openAnimation, 20 + innerRadius / 2);
 
 		GlStateManager.pushMatrix();
 		GlStateManager.translate(screenMiddle.x(), screenMiddle.y(), 0);
@@ -155,7 +156,8 @@ public abstract class PieMenu extends Gui implements Disableable {
 		int entryCount = currentPage.getValue().size();
 		int selectedEntry = -1;
 
-		if (relativeCursor.length() > 20) {
+		boolean isOpenAnimationFinished = !isAnimationEnabled || openAnimation.percentageOfTimePassed() > 0.8;
+		if (isOpenAnimationFinished && entryCount > 0 && relativeCursor.length() > 20) {
 			double cursorAngle = Math.toDegrees(relativeCursor.angle()) + 180;
 			double entrySize = 360d / entryCount;
 			selectedEntry = (int) ((cursorAngle + entrySize / 2) / entrySize) % entryCount;
@@ -165,7 +167,8 @@ public abstract class PieMenu extends Gui implements Disableable {
 		for (int i = 0; i < entryCount; i++) {
 			PageEntry entry = currentPage.getValue().get(i);
 			boolean isHovered = i == selectedEntry;
-			drawEntry(entry, screenMiddle, isHovered);
+			entry.selectionData().setSelected(isHovered);
+			drawEntry(entry, screenMiddle, innerRadius, isHovered);
 			if (isHovered) {
 				hoveredRunnable = entry.onExecute;
 			}
@@ -180,7 +183,7 @@ public abstract class PieMenu extends Gui implements Disableable {
 		DrawUtils.drawRect(absoluteCursor.x() - 4, absoluteCursor.y(), absoluteCursor.x() + 5, absoluteCursor.y() + 1, Integer.MAX_VALUE);
 
 		// Draw page title
-		double pageInfoY = screenMiddle.y() + INNER_RADIUS * 1.25;
+		double pageInfoY = screenMiddle.y() + innerRadius * 1.25;
 		DrawUtils.drawCenteredString(currentPage.getKey(), screenMiddle.x(), pageInfoY);
 
 		// Draw page position
@@ -191,31 +194,27 @@ public abstract class PieMenu extends Gui implements Disableable {
 		GlStateManager.popMatrix();
 	}
 
-	private void drawEntry(PageEntry entry, Vec2d screenMiddle, boolean isHovered) {
-		long timePassed = System.currentTimeMillis() - (this.selectionStarted - 1072L);
-		float animation = (float) (timePassed < 1572L ? Math.sin((float) timePassed / 1000f) : 1);
-		double destinationShift = 0;//3.0707963267948966;
-		double animationShift = destinationShift / (double) (animation * animation);
+	private void drawEntry(PageEntry entry, Vec2d screenMiddle, double innerRadius, boolean isHovered) {
+		double animationShift = Math.toRadians(45 - interpolate(openAnimation, 45));
+		double angleRadians = Math.toRadians(entry.angle()) - animationShift;
 
-		double angleRadians = Math.toRadians(entry.angle());
-
-		double scale = isHovered ? HOVER_SCALE : 1;
+		double size = 1 + interpolate(entry.selectionData().currentAnimation(), HOVER_SCALE - 1);
 
 		Minecraft.getMinecraft().getTextureManager().bindTexture(MISC_MENU_POINT);
 		RenderUtil.glColor(new Color(isHovered ? 0x33FF33 : 0x3BB3FF));
-		double tagSize = isHovered ? 9 * HOVER_SCALE : 9;
+		double tagSize = 9 * size;
 		DrawUtils.drawTexture(
-			screenMiddle.x() + PieMenu.INNER_RADIUS * Math.cos(angleRadians) - tagSize/2d,
-			screenMiddle.y() + PieMenu.INNER_RADIUS * Math.sin(angleRadians) - tagSize/2d,
+			screenMiddle.x() + innerRadius * Math.cos(angleRadians) - tagSize/2d,
+			screenMiddle.y() + innerRadius * Math.sin(angleRadians) - tagSize/2d,
 			256, 256, tagSize, tagSize, Float.NaN
 		);
 
-		double paddingToTag = 9 * scale;
+		double paddingToTag = 9 * size;
 		drawUnitTitle(
-			entry.name,
-			screenMiddle.x() + (PieMenu.INNER_RADIUS + paddingToTag) * Math.cos(angleRadians),
-			screenMiddle.y() + (PieMenu.INNER_RADIUS + paddingToTag) * Math.sin(angleRadians),
-			isHovered, entry.quadrant()
+			entry,
+			screenMiddle.x() + (innerRadius + paddingToTag) * Math.cos(angleRadians),
+			screenMiddle.y() + (innerRadius + paddingToTag) * Math.sin(angleRadians),
+			isHovered
 		);
 
 		GL11.glLineWidth(2);
@@ -223,15 +222,15 @@ public abstract class PieMenu extends Gui implements Disableable {
 		GlStateManager.enableBlend();
 	}
 
-	private void drawUnitTitle(String displayName, double x, double y, boolean hover, Quadrant quadrant) {
-		int stringWidth = DrawUtils.getStringWidth(displayName);
+	private void drawUnitTitle(PageEntry entry, double x, double y, boolean hover) {
+		int stringWidth = DrawUtils.getStringWidth(entry.name());
 		int fontHeight = mc().fontRendererObj.FONT_HEIGHT;
 
 		// Setup
-		x -= stringWidth * quadrant.xOffsetScale;
-		y -= fontHeight * quadrant.yOffsetScale;
+		x -= stringWidth * entry.quadrant().xOffsetScale;
+		y -= fontHeight * entry.quadrant().yOffsetScale;
 
-		double size = hover ? HOVER_SCALE : 1;
+		double size = 1 + interpolate(entry.selectionData().currentAnimation(), HOVER_SCALE - 1);
 
 		GlStateManager.pushMatrix();
 		GlStateManager.scale(size, size, size);
@@ -248,7 +247,7 @@ public abstract class PieMenu extends Gui implements Disableable {
 		DrawUtils.drawRectBorder(left, top, right, bottom, hover ? Integer.MAX_VALUE : Integer.MIN_VALUE, 1);
 
 		// Text
-		mc().fontRendererObj.drawString(displayName, (float) x, (float) y, 0xFFFFFF, true);
+		mc().fontRendererObj.drawString(entry.name(), (float) x, (float) y, 0xFFFFFF, true);
 
 		GlStateManager.popMatrix();
 	}
@@ -311,10 +310,14 @@ public abstract class PieMenu extends Gui implements Disableable {
 		return open;
 	}
 
-	private record PageEntry(String name, Runnable onExecute, double angle) {
+	private double interpolate(Curve curve, double value) {
+		return isAnimationEnabled ? curve.interpolate(value) : curve.getEndValue(value);
+	}
 
-		public Quadrant quadrant() {
-			return Quadrant.values()[(int) (angle / 90)];
+	private record PageEntry(String name, Runnable onExecute, double angle, Quadrant quadrant, SelectionData selectionData) {
+
+		public PageEntry(String name, Runnable onExecute, double angle) {
+			this(name, onExecute, angle, Quadrant.values()[(int) (angle / 90)], new SelectionData());
 		}
 
 		public static List<PageEntry> convert(List<Pair<String, Runnable>> entries) {
@@ -345,6 +348,72 @@ public abstract class PieMenu extends Gui implements Disableable {
 			this.xOffsetScale = xOffsetScale;
 			this.yOffsetScale = yOffsetScale;
 		}
+	}
+
+	private static class SelectionData {
+		private final Curve selectAnimation = Curve.withDuration(250);
+		private final Curve deselectAnimation = Curve.withDuration(250).reversed();
+		private boolean isSelected = false;
+
+		public void setSelected(boolean isSelected) {
+			if (isSelected == this.isSelected)
+				return;
+
+			this.isSelected = isSelected;
+			currentAnimation().start();
+		}
+
+		private Curve currentAnimation() {
+			return isSelected ? selectAnimation : deselectAnimation;
+		}
+
+	}
+
+	private static class Curve {
+
+		public static Curve withDuration(long duration) {
+			return new Curve(time -> {
+				return Math.sin(time / 2d * Math.PI);
+			}, duration);
+		}
+
+		/**
+		 * Input: Percentage of time passed, 0 to 1
+		 * Output: Factor, in the range of 0 to 1
+		 */
+		private final Function<Double, Double> interpolationFn;
+		private final long duration;
+		private long startTime;
+
+		private Curve(Function<Double, Double> interpolationFn, long duration) {
+			this.interpolationFn = interpolationFn;
+			this.duration = duration;
+		}
+
+		public void start() {
+			this.startTime = System.currentTimeMillis();
+		}
+
+		public Curve reversed() {
+			return new Curve(time -> this.interpolationFn.apply(1 - time), this.duration);
+		}
+
+		public double percentageOfTimePassed() {
+			long passedTime = System.currentTimeMillis() - this.startTime;
+			if (passedTime > this.duration)
+				return 1; // Animation finished
+
+			return ((double) passedTime) / duration;
+		}
+
+		public double interpolate(double value) {
+			return interpolationFn.apply(percentageOfTimePassed()) * value;
+		}
+
+		public double getEndValue(double value) {
+			return interpolationFn.apply(1d) * value;
+		}
+
 	}
 
 }

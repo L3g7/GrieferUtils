@@ -36,9 +36,12 @@ import static dev.l3g7.griefer_utils.core.util.MinecraftUtil.*;
 
 public abstract class PieMenu extends Gui implements Disableable {
 
-	private static final double RADIUS = 100;
+	private static final double INNER_RADIUS = 100;
+	private static final double MAX_OUTER_RADIUS = 150;
 	private static final double MAX_MOUSE_RADIUS = 40;
 	private static final double HOVER_SCALE = 1.5;
+	private static final int HOTBAR_HEIGHT = 24;
+
 	public static final ResourceLocation MISC_MENU_POINT = new ResourceLocation("griefer_utils", "icons/menu_point.png");
 
 	private List<Pair<String, List<PageEntry>>> allPages = new ArrayList<>();
@@ -109,6 +112,14 @@ public abstract class PieMenu extends Gui implements Disableable {
 		// Prevent mining / attacking
 		Reflection.set(mc(), "leftClickCounter", 2);
 
+		// Clamp gui scale
+		double freeSpace = screenHeight()/2d - HOTBAR_HEIGHT;
+		double scale = 1;
+		if (freeSpace < MAX_OUTER_RADIUS)
+			scale = freeSpace / MAX_OUTER_RADIUS;
+		GlStateManager.pushMatrix();
+		GlStateManager.scale(scale, scale, scale);
+
 		Vec2d lockedCursor = new Vec2d(lockedYaw, lockedPitch);
 
 		// If the player is looking straight up / down, set the player's cursor to the edge instead of the center
@@ -117,18 +128,18 @@ public abstract class PieMenu extends Gui implements Disableable {
 		else if (lockedCursor.y() - MAX_MOUSE_RADIUS < -90)
 			lockedCursor = new Vec2d(lockedCursor.x(), -90 + (float) MAX_MOUSE_RADIUS);
 
-		Vec2d screenMiddle = new Vec2d(screenWidth() / 2d, screenHeight() / 2d);
+		Vec2d screenMiddle = new Vec2d(screenWidth() / 2d, screenHeight() / 2d).mul(1 / scale);
 		Vec2d relativeCursor = lockedCursor.sub(new Vec2d(player().rotationYaw, player().rotationPitch));
 		Vec2d absoluteCursor = screenMiddle.sub(relativeCursor.mul(1.5));
 		screenMiddle = screenMiddle.add(relativeCursor);
 
 		// Draw player name
-		DrawUtils.drawCenteredString(name(), screenMiddle.x(), screenMiddle.y() - RADIUS / 2.5);
+		DrawUtils.drawCenteredString(name(), screenMiddle.x(), screenMiddle.y() - INNER_RADIUS / 2.5);
 
 		// Draw skull
 		long timePassed = System.currentTimeMillis() - selectionStarted;
 		float animation = timePassed > 270f ? 1 : (float) Math.sin(timePassed / 200f);
-		float skullScale = (20f + (float) RADIUS / 2f) * animation;
+		float skullScale = (20f + (float) INNER_RADIUS / 2f) * animation;
 
 		GlStateManager.pushMatrix();
 		GlStateManager.translate(screenMiddle.x(), screenMiddle.y(), 0);
@@ -169,13 +180,15 @@ public abstract class PieMenu extends Gui implements Disableable {
 		DrawUtils.drawRect(absoluteCursor.x() - 4, absoluteCursor.y(), absoluteCursor.x() + 5, absoluteCursor.y() + 1, Integer.MAX_VALUE);
 
 		// Draw page title
-		double pageInfoY = screenMiddle.y() + RADIUS * 1.25;
+		double pageInfoY = screenMiddle.y() + INNER_RADIUS * 1.25;
 		DrawUtils.drawCenteredString(currentPage.getKey(), screenMiddle.x(), pageInfoY);
 
 		// Draw page position
 		int currentPage = allPages.isEmpty() ? 0 : page + 1;
 		pageInfoY += mc().fontRendererObj.FONT_HEIGHT * 1.5;
 		DrawUtils.drawCenteredString(currentPage + "/" + allPages.size(), screenMiddle.x(), pageInfoY);
+
+		GlStateManager.popMatrix();
 	}
 
 	private void drawEntry(PageEntry entry, Vec2d screenMiddle, boolean isHovered) {
@@ -192,16 +205,16 @@ public abstract class PieMenu extends Gui implements Disableable {
 		RenderUtil.glColor(new Color(isHovered ? 0x33FF33 : 0x3BB3FF));
 		double tagSize = isHovered ? 9 * HOVER_SCALE : 9;
 		DrawUtils.drawTexture(
-			screenMiddle.x() + PieMenu.RADIUS * Math.cos(angleRadians) - tagSize/2d,
-			screenMiddle.y() + PieMenu.RADIUS * Math.sin(angleRadians) - tagSize/2d,
+			screenMiddle.x() + PieMenu.INNER_RADIUS * Math.cos(angleRadians) - tagSize/2d,
+			screenMiddle.y() + PieMenu.INNER_RADIUS * Math.sin(angleRadians) - tagSize/2d,
 			256, 256, tagSize, tagSize, Float.NaN
 		);
 
 		double paddingToTag = 9 * scale;
 		drawUnitTitle(
 			entry.name,
-			screenMiddle.x() + (PieMenu.RADIUS + paddingToTag) * Math.cos(angleRadians),
-			screenMiddle.y() + (PieMenu.RADIUS + paddingToTag) * Math.sin(angleRadians),
+			screenMiddle.x() + (PieMenu.INNER_RADIUS + paddingToTag) * Math.cos(angleRadians),
+			screenMiddle.y() + (PieMenu.INNER_RADIUS + paddingToTag) * Math.sin(angleRadians),
 			isHovered, entry.quadrant()
 		);
 

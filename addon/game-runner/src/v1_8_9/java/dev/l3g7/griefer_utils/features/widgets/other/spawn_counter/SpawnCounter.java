@@ -420,9 +420,8 @@ public class SpawnCounter extends Widget { // NOTE: cleanup
 					return;
 				}
 
-				int yHeight = e.skinHeight();
-				DrawUtils.drawTexture(x, y, 32, yHeight, 32, yHeight, 8, 8); // First layer
-				DrawUtils.drawTexture(x, y, 160, yHeight, 32, yHeight, 8, 8); // Second layer
+				DrawUtils.drawTexture(x, y, 32, 64, 32, 64, 8, 8); // First layer
+				DrawUtils.drawTexture(x, y, 160, 64, 32, 64, 8, 8); // Second layer
 			}
 
 		}

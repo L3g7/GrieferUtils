@@ -167,9 +167,8 @@ public class PlayerListSettingImpl extends ListSettingImpl<PlayerListEntry> {
 			return;
 		}
 
-		int yHeight = e.skinHeight();
-		DrawUtils.drawTexture(x, y, 32, yHeight, 32, yHeight, size, size); // First layer
-		DrawUtils.drawTexture(x, y, 160, yHeight, 32, yHeight, size, size); // Second layer
+		DrawUtils.drawTexture(x, y, 32, 64, 32, 64, size, size); // First layer
+		DrawUtils.drawTexture(x, y, 160, 64, 32, 64, size, size); // Second layer
 	}
 
 }

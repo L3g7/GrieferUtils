@@ -33,7 +33,6 @@ public class PlayerListEntry implements ListEntry {
 	protected String id;
 	protected String name;
 
-	protected boolean slim;
 	protected ResourceLocation skin = null;
 
 	/**
@@ -86,10 +85,6 @@ public class PlayerListEntry implements ListEntry {
 		return skin;
 	}
 
-	public int skinHeight() {
-		return slim ? 64 : 32;
-	}
-
 	public boolean isValid() {
 		return isValid;
 	}
@@ -101,7 +96,6 @@ public class PlayerListEntry implements ListEntry {
 	public void copyFrom(PlayerListEntry entry) {
 		this.id = entry.id;
 		this.name = entry.name;
-		this.slim = entry.slim;
 		this.skin = entry.skin;
 		this.isValid = entry.isValid;
 		this.isLoaded = entry.isLoaded;

@@ -18,8 +18,13 @@ import dev.l3g7.griefer_utils.core.api.util.io.HttpGetOperation;
 import dev.l3g7.griefer_utils.core.misc.TickScheduler;
 import net.minecraft.client.network.NetworkPlayerInfo;
 import net.minecraft.client.renderer.ThreadDownloadImageData;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.util.ResourceLocation;
 
+import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
 
 import static dev.l3g7.griefer_utils.core.misc.player_resolver.PlayerListEntry.NAME_LOOKUP_MAP;
 import static dev.l3g7.griefer_utils.core.misc.player_resolver.PlayerListEntry.UUID_LOOKUP_MAP;
@@ -81,16 +86,22 @@ public class PlayerResolver {
 			throw ERR_INVALID;
 	}
 
+	protected static void loadBedrockAvatar(PlayerListEntry entry, byte[] texture) throws IOException {
+		BufferedImage img = ImageIO.read(new ByteArrayInputStream(texture));
+		entry.slim = img.getHeight() == 32;
+
+		TickScheduler.sync(() -> {
+			ResourceLocation location = new ResourceLocation("griefer_utils", "bedrock_avatars/" + entry.id + ".png");
+			mc().getTextureManager().loadTexture(location, new DynamicTexture(img));
+			entry.skin = location;
+		});
+	}
+
 	protected static void loadSkin(PlayerListEntry entry, String url) {
 		TickScheduler.sync(() -> {
 			var skinManager = mc().getSkinManager();
-			entry.skin = skinManager.loadSkin(new MinecraftProfileTexture(url, null), MinecraftProfileTexture.Type.SKIN, (type, loc, tex) ->
-				TickScheduler.runNextClientTick(() -> {
-					entry.isLoaded = true;
-					ThreadDownloadImageData texture = (ThreadDownloadImageData) mc().getTextureManager().getTexture(loc);
-					BufferedImage img = Reflection.get(texture, "bufferedImage");
-					entry.slim = img.getHeight() == 32;
-				}));
+			entry.slim = false;
+			entry.skin = skinManager.loadSkin(new MinecraftProfileTexture(url, null), MinecraftProfileTexture.Type.SKIN);
 		});
 	}
 

@@ -12,11 +12,8 @@ import dev.l3g7.griefer_utils.core.api.misc.primitives.functions.Runnable;
 import dev.l3g7.griefer_utils.core.events.TickEvent.ClientTickEvent;
 import dev.l3g7.griefer_utils.core.events.TickEvent.RenderTickEvent;
 
-import java.util.HashMap;
-import java.util.Iterator;
-import java.util.Map;
+import java.util.*;
 import java.util.Map.Entry;
-import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -67,6 +64,8 @@ public class TickScheduler {
 
 	@EventListener
 	private static void onClientTick(ClientTickEvent event) {
+		List<Runnable> dueTasks = new ArrayList<>();
+
 		synchronized (clientTickTasks) {
 			Iterator<Entry<Runnable, AtomicInteger>> it = new HashMap<>(TickScheduler.clientTickTasks).entrySet().iterator();
 			while (it.hasNext()) {
@@ -74,10 +73,13 @@ public class TickScheduler {
 				Entry<Runnable, AtomicInteger> entry = it.next();
 				if (entry.getValue().decrementAndGet() == 0) {
 					it.remove();
-					entry.getKey().run();
+					dueTasks.add(entry.getKey());
 				}
 			}
 		}
+
+		for (Runnable task : dueTasks)
+			task.run();
 	}
 
 	@EventListener

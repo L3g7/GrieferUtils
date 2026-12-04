@@ -22,11 +22,11 @@ import static dev.l3g7.griefer_utils.core.misc.player_resolver.PlayerResolver.Re
 
 /**
  * Resolution strategy:
- * 1. Resolve using official Mojang API
- * 2. If this fails, resolve using mc-api.io
- * 3. If this fails, resolve using playerdb.co
- * 4. If this fails, resolve using laby.net
- * 5. If this fails, resolve using api.ashcon.app
+ * 1. Resolve using Minecraft Session API
+ * 2. If this fails, resolve using Mojang API
+ * 3. If this fails, resolve using mc-api.io
+ * 4. If this fails, resolve using playerdb.co
+ * 5. If this fails, resolve using laby.net
  */
 class JavaPlayerResolver extends PlayerResolver {
 
@@ -46,11 +46,12 @@ class JavaPlayerResolver extends PlayerResolver {
 			// Not logged in
 			return;
 
-		if (entry.id == null ? !entry.name.equalsIgnoreCase(session.getUsername()) : !entry.id.equals(session.getPlayerID()))
+		String uuid = StringUtil.normalizeUUID(session.getPlayerID());
+		if (entry.id == null ? !entry.name.equalsIgnoreCase(session.getUsername()) : !entry.id.equals(uuid))
 			// Not matching logged in player
 			return;
 
-		entry.id = session.getPlayerID();
+		entry.id = uuid;
 		entry.name = session.getUsername();
 
 		// Resolve using authenticated endpoint
@@ -128,7 +129,7 @@ class JavaPlayerResolver extends PlayerResolver {
 			JsonObject profile = data.getAsJsonObject("data").getAsJsonObject("player");
 
 			entry.id = profile.get("id").getAsString();
-			entry.name = "!" + profile.get("username").getAsString().replace(' ', '+');
+			entry.name = profile.get("username").getAsString().replace(' ', '+');
 
 			String url = profile.get("skin_texture").getAsString();
 			loadSkin(entry, url);

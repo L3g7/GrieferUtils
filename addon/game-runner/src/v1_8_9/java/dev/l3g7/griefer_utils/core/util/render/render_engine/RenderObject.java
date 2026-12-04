@@ -57,7 +57,7 @@ public interface RenderObject {
 
 	/**
 	 * This RenderObject's priority.<br>
-	 * RenderObjects with a higher priority will replace ones with a lower priority at the same position.
+	 * RenderObjects with a higher priority will replace ones of the same class with a lower priority at the same position.
 	 */
 	default int priority() { return 0; }
 

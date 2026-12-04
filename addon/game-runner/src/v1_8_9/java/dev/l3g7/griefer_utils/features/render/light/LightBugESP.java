@@ -81,7 +81,7 @@ public class LightBugESP extends Feature implements RenderObject.Generator {
 
 		Boolean result = processPosition(worldPos);
 		if (TRUE.equals(result))
-			return LightBug.INSTANCE;
+			return new LightBug();
 
 		if (result == null)
 			pendingChunks.computeIfAbsent(chunkCoord, k -> new HashSet<>()).add(worldPos);
@@ -109,7 +109,7 @@ public class LightBugESP extends Feature implements RenderObject.Generator {
 				positions.removeIf(pos -> {
 					Boolean result = processPosition(pos);
 					if (TRUE.equals(result))
-						WorldRenderChunkManager.get().setRenderObject(pos, LightBug.INSTANCE);
+						WorldRenderChunkManager.get().setRenderObject(pos, new LightBug());
 
 					return result != null;
 				});
@@ -170,8 +170,6 @@ public class LightBugESP extends Feature implements RenderObject.Generator {
 
 	private static class LightBug implements RenderObject {
 
-		public static final LightBug INSTANCE = new LightBug();
-
 		@Override
 		public RenderType[] renderTypes() {
 			return new RenderType[] { UNTEXTURED_DEPTHLESS };
@@ -179,7 +177,7 @@ public class LightBugESP extends Feature implements RenderObject.Generator {
 
 		@Override
 		public boolean equals(RenderObject r) {
-			return r == INSTANCE;
+			return r instanceof LightBug;
 		}
 
 		@Override

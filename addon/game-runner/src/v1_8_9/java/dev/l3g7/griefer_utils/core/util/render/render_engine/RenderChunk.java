@@ -158,7 +158,8 @@ public class RenderChunk {
 				if (oldRenderObject == null)
 					return newRenderObject;
 
-				if (oldRenderObject.priority() > newRenderObject.priority())
+				if (oldRenderObject.getClass() == newRenderObject.getClass()
+					&& oldRenderObject.priority() > newRenderObject.priority())
 					return oldRenderObject;
 
 				if (!oldRenderObject.equals(newRenderObject))

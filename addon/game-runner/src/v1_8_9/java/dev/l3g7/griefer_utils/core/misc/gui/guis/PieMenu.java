@@ -67,6 +67,7 @@ public abstract class PieMenu extends Gui implements Disableable {
 		isAnimationEnabled = animation;
 		open = true;
 		openAnimation.start();
+		hoveredRunnable = null;
 
 		lockedYaw = player().rotationYaw;
 		lockedPitch = player().rotationPitch;
@@ -209,7 +210,7 @@ public abstract class PieMenu extends Gui implements Disableable {
 			256, 256, tagSize, tagSize, Float.NaN
 		);
 
-		double paddingToTag = 9 * size;
+		double paddingToTag = 12 * size;
 		drawUnitTitle(
 			entry,
 			screenMiddle.x() + (innerRadius + paddingToTag) * Math.cos(angleRadians),
@@ -227,15 +228,15 @@ public abstract class PieMenu extends Gui implements Disableable {
 		int fontHeight = mc().fontRendererObj.FONT_HEIGHT;
 
 		// Setup
-		x -= stringWidth * entry.quadrant().xOffsetScale;
-		y -= fontHeight * entry.quadrant().yOffsetScale;
-
 		double size = 1 + interpolate(entry.selectionData().currentAnimation(), HOVER_SCALE - 1);
 
 		GlStateManager.pushMatrix();
 		GlStateManager.scale(size, size, size);
 		x /= size;
 		y /= size;
+
+		x -= stringWidth * entry.quadrant().xOffsetScale;
+		y -= fontHeight * entry.quadrant().yOffsetScale;
 
 		// Text background
 		double padding = 3;
@@ -317,7 +318,7 @@ public abstract class PieMenu extends Gui implements Disableable {
 	private record PageEntry(String name, Runnable onExecute, double angle, Quadrant quadrant, SelectionData selectionData) {
 
 		public PageEntry(String name, Runnable onExecute, double angle) {
-			this(name, onExecute, angle, Quadrant.values()[(int) (angle / 90)], new SelectionData());
+			this(name, onExecute, angle, Quadrant.values()[(int) Math.round(angle / 90) % 4], new SelectionData());
 		}
 
 		public static List<PageEntry> convert(List<Pair<String, Runnable>> entries) {

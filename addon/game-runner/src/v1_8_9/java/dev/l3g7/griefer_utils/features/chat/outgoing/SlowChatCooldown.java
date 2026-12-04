@@ -36,7 +36,19 @@ public class SlowChatCooldown extends Feature {
 	private final SwitchSetting enabled = SwitchSetting.create()
 		.name("SlowChat-Cooldown")
 		.description("Zeigt dir den 10s-Cooldown nach dem Schreiben einer Nachricht bei aktiviertem SlowChat in der Actionbar an.")
-		.icon("hourglass");
+		.icon("hourglass")
+		.callback(enabled -> {
+			if (!enabled)
+				ActionBar.set(null);
+		});
+
+	@Override
+	public void init() {
+		getCategory().callback(enabled -> {
+			if (!enabled)
+				ActionBar.set(null);
+		});
+	}
 
 	@EventListener(triggerWhenDisabled = true)
 	public void onMessage(MessageReceiveEvent event) {

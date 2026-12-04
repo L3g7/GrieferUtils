@@ -18,6 +18,7 @@ import dev.l3g7.griefer_utils.core.events.network.PacketEvent.PacketReceiveEvent
 import dev.l3g7.griefer_utils.core.misc.ServerCheck;
 import dev.l3g7.griefer_utils.core.misc.griefer_games.Citybuild;
 import net.minecraft.block.Block;
+import net.minecraft.client.multiplayer.WorldClient;
 import net.minecraft.init.Blocks;
 import net.minecraft.network.play.server.S08PacketPlayerPosLook;
 import net.minecraft.util.AxisAlignedBB;
@@ -171,8 +172,12 @@ class RoundHandler {
 	}
 
 	private boolean isSpawnMiddle(BlockPos pos) {
+		WorldClient world = world();
+		if (world == null)
+			return false;
+
 		Block targetBlock = Citybuild.current() == EVENT ? Blocks.quartz_block : Blocks.piston;
-		return world().getBlockState(pos).getBlock() == targetBlock;
+		return world.getBlockState(pos).getBlock() == targetBlock;
 	}
 
 }

@@ -67,7 +67,7 @@ public class TickScheduler {
 		List<Runnable> dueTasks = new ArrayList<>();
 
 		synchronized (clientTickTasks) {
-			Iterator<Entry<Runnable, AtomicInteger>> it = new HashMap<>(TickScheduler.clientTickTasks).entrySet().iterator();
+			Iterator<Entry<Runnable, AtomicInteger>> it = TickScheduler.clientTickTasks.entrySet().iterator();
 			while (it.hasNext()) {
 				// Decrease time, run if 0
 				Entry<Runnable, AtomicInteger> entry = it.next();

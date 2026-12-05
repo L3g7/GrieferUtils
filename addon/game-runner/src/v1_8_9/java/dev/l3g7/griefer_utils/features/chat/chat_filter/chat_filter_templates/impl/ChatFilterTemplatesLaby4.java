@@ -23,7 +23,9 @@ import net.labymod.api.client.gui.screen.widget.widgets.layout.list.VerticalList
 import net.labymod.core.client.chat.advanced.edit.ChatConditionDraft;
 import net.labymod.core.client.chat.advanced.edit.ChatDialogSteps;
 import net.labymod.core.client.chat.advanced.edit.ChatRuleDraft;
+import net.labymod.core.client.chat.advanced.edit.ChatTabWizard;
 import net.labymod.core.client.gui.screen.activity.activities.ingame.chat.dialog.ChatRuleDialogActivity;
+import net.labymod.core.client.gui.screen.activity.activities.ingame.chat.dialog.ChatTabWizardActivity;
 import net.labymod.core.client.gui.screen.activity.activities.ingame.chat.dialog.part.ChatDialogWidgets;
 import net.labymod.core.client.gui.screen.activity.activities.ingame.chat.dialog.part.ChatStartPicker;
 import org.spongepowered.asm.mixin.Mixin;
@@ -123,18 +125,23 @@ public class ChatFilterTemplatesLaby4 {
 
 		ChatDialogWidgets.playButtonPress();
 
-		var activity = Laby4Util.getActivity();
-		if (!(activity instanceof ChatRuleDialogActivity))
-			throw new IllegalStateException();
-
 		// Load template
-		ChatDialogSteps steps = Reflection.invoke(activity, "steps");
 		var draft = ChatConditionDraft.empty();
 		draft.include().addAll(Arrays.asList(template.contains));
 		draft.exclude().addAll(Arrays.asList(template.containsNot));
 
-		steps.choose(SOMETHING_ELSE, draft);
-		ChatRuleDraft rule = Reflection.get(activity, "rule");
+		ChatRuleDraft rule;
+		var activity = Laby4Util.getActivity();
+		if (activity instanceof ChatRuleDialogActivity) {
+			ChatDialogSteps steps = Reflection.invoke(activity, "steps");
+			steps.choose(SOMETHING_ELSE, draft);
+			rule = Reflection.get(activity, "rule");
+		} else if (activity instanceof ChatTabWizardActivity) {
+			ChatTabWizard wizard = Reflection.get(activity, "wizard");
+			Reflection.invoke(wizard, "choose", SOMETHING_ELSE, draft);
+			rule = Reflection.get(wizard, "actions");
+		} else
+			throw new IllegalStateException();
 
 		if (template.highlighting) {
 			rule.setHighlight(true);

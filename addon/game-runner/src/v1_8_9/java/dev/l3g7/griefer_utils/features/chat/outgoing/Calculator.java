@@ -427,8 +427,9 @@ public class Calculator extends Feature {
 		equation = equation.toLowerCase();
 		equation = equation.replace(",", ".");
 
-		equation = resolveLetterZeros(equation, 'k', 3);
-		equation = resolveLetterZeros(equation, 'm', 6);
+		equation = resolveLetterZeros(equation, "mrd", 9);
+		equation = resolveLetterZeros(equation, "m", 6);
+		equation = resolveLetterZeros(equation, "k", 3);
 
 		Expression exp = new Expression(equation);
 
@@ -458,16 +459,12 @@ public class Calculator extends Feature {
 		return expResult;
 	}
 
-	private static String resolveLetterZeros(String equation, char letter, int zeros) {
+	private static String resolveLetterZeros(String equation, String letters, int zeros) {
 		StringBuilder builder = new StringBuilder(equation);
 		int index;
-		while ((index = builder.indexOf(String.valueOf(letter))) != -1) {
+		while ((index = builder.indexOf(String.valueOf(letters))) != -1) {
 
-			int foundLetters = 1;
-			while (builder.length() > index + foundLetters && builder.charAt(index + foundLetters) == letter)
-				foundLetters++;
-
-			builder.replace(index, index + foundLetters, " * 1" + Strings.repeat(Strings.repeat("0", zeros), foundLetters) + ")");
+			builder.replace(index, index + letters.length(), " * 1" + Strings.repeat("0", zeros) + ")");
 
 			final String operations = "+-*/^\\&|<>";
 

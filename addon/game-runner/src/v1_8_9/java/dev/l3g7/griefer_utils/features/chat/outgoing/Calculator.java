@@ -463,18 +463,20 @@ public class Calculator extends Feature {
 		int index;
 		while ((index = builder.indexOf(String.valueOf(letter))) != -1) {
 
-			int ks = 1;
-			while (builder.length() > index + ks && builder.charAt(index + ks) == letter)
-				ks++;
+			int foundLetters = 1;
+			while (builder.length() > index + foundLetters && builder.charAt(index + foundLetters) == letter)
+				foundLetters++;
 
-			builder.replace(index, index + ks, " * 1" + Strings.repeat(Strings.repeat("0", zeros), ks) + ")");
+			builder.replace(index, index + foundLetters, " * 1" + Strings.repeat(Strings.repeat("0", zeros), foundLetters) + ")");
+
+			final String operations = "+-*/^\\&|<>";
 
 			while (true) {
 				if (--index < 0)
 					break;
 
 				char character = builder.charAt(index);
-				if (!Character.isDigit(character) && character != '.')
+				if (operations.contains(String.valueOf(character)))
 					break;
 			}
 			builder.insert(index + 1, '(');

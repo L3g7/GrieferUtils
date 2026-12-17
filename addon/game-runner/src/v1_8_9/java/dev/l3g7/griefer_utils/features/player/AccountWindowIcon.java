@@ -41,6 +41,7 @@ public class AccountWindowIcon extends Feature {
 		.name("Spielerkopf als Fenster-Icon")
 		.description("Ersetzt Minecrafts Icon mit dem Kopf des derzeitigen Accounts.")
 		.icon("steve")
+		.since("2.5-BETA-1")
 		.callback(isActive -> {
 			if (isActive) {
 				startSetIcon();

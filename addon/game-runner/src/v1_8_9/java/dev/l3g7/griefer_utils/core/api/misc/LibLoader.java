@@ -92,9 +92,9 @@ public class LibLoader {
 	 */
 	public static Path fetchFromMaven(String repository, String group, String name, String version, @Nullable String classifier, String extension, String hash) throws IOException {
 		String semverVersion = version.replaceAll("^(\\d+\\.\\d+\\.\\d+)\\D.*$", "$1");
-		String filePath = group + "/" + name + "/" + semverVersion + "/" + name + "-" + semverVersion + ".jar";
 
 		String classifierApx = classifier == null ? "" : "-" + classifier;
+		String filePath = group + "/" + name + "/" + semverVersion + "/" + name + "-" + semverVersion + classifierApx + "." + extension;
 		String url = repository + "/" + group + "/" + name + "/" + version + "/" + name + "-" + semverVersion + classifierApx + "." + extension;
 
 		Path libPath = Launch.assetsDir.toPath().resolve("../libraries/" + filePath);

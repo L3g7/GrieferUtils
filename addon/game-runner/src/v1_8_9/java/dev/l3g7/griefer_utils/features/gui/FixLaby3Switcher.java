@@ -9,7 +9,7 @@ package dev.l3g7.griefer_utils.features.gui;
 
 import dev.l3g7.griefer_utils.core.api.bridges.Bridge.ExclusiveTo;
 import dev.l3g7.griefer_utils.core.api.file_provider.Singleton;
-import dev.l3g7.griefer_utils.core.api.misc.CustomSSLSocketFactoryProvider;
+import dev.l3g7.griefer_utils.core.api.misc.TLSSocketFactory;
 import dev.l3g7.griefer_utils.core.api.util.io.IO;
 import dev.l3g7.griefer_utils.core.settings.types.SwitchSetting;
 import dev.l3g7.griefer_utils.features.Feature;
@@ -22,8 +22,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import javax.net.ssl.HttpsURLConnection;
 import java.io.InputStream;
+import java.net.HttpURLConnection;
 import java.net.URL;
 
 import static dev.l3g7.griefer_utils.core.api.bridges.Bridge.Reason.NOT_NEEDED;
@@ -72,8 +72,8 @@ public class FixLaby3Switcher extends Feature {
 			if (!FixLaby3Switcher.get().isEnabled())
 				return RestUtil.performGetContract(url, hash, token, response);
 
-			HttpsURLConnection connection = (HttpsURLConnection) (new URL(url)).openConnection();
-			connection.setSSLSocketFactory(CustomSSLSocketFactoryProvider.getCustomFactory());
+			HttpURLConnection connection = (HttpURLConnection) (new URL(url)).openConnection();
+			TLSSocketFactory.upgrade(connection);
 
 			connection.addRequestProperty("Authorization", "XBL3.0 x=" + hash + ";" + token);
 			connection.addRequestProperty("x-xbl-contract-version", "2");

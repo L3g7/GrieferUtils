@@ -7,10 +7,9 @@
 
 package dev.l3g7.griefer_utils.core.api.util.io;
 
-import dev.l3g7.griefer_utils.core.api.misc.CustomSSLSocketFactoryProvider;
+import dev.l3g7.griefer_utils.core.api.misc.TLSSocketFactory;
 import dev.l3g7.griefer_utils.core.api.misc.primitives.containers.Result;
 
-import javax.net.ssl.HttpsURLConnection;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
@@ -37,9 +36,7 @@ public class HttpGetOperation extends ReadOperation {
 			return connection;
 
 		connection = (HttpURLConnection) new URI(url).toURL().openConnection();
-
-		if (connection instanceof HttpsURLConnection)
-			((HttpsURLConnection) connection).setSSLSocketFactory(CustomSSLSocketFactoryProvider.getCustomFactory());
+		TLSSocketFactory.upgrade(connection);
 
 		connection.addRequestProperty("User-Agent", IO.getUserAgent());
 		headers.forEach(connection::addRequestProperty);

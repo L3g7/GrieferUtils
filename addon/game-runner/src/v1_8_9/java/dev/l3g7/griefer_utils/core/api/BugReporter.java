@@ -7,8 +7,8 @@
 
 package dev.l3g7.griefer_utils.core.api;
 
-import dev.l3g7.griefer_utils.core.api.misc.CustomSSLSocketFactoryProvider;
 import dev.l3g7.griefer_utils.core.api.misc.Identifier;
+import dev.l3g7.griefer_utils.core.api.misc.TLSSocketFactory;
 import dev.l3g7.griefer_utils.core.api.misc.ThreadFactory;
 import dev.l3g7.griefer_utils.core.api.util.Util;
 import dev.l3g7.griefer_utils.core.settings.types.HeaderSetting;
@@ -18,7 +18,6 @@ import dev.l3g7.griefer_utils.features.uncategorized.debug.DebugSettings;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-import javax.net.ssl.HttpsURLConnection;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -128,9 +127,7 @@ public class BugReporter {
 			// Report bug
 			try {
 				HttpURLConnection conn = (HttpURLConnection) new URL(DYNAMIC_API_URL + "/bugReport/" + labyBridge.addonVersion()).openConnection();
-
-				if (conn instanceof HttpsURLConnection)
-					((HttpsURLConnection) conn).setSSLSocketFactory(CustomSSLSocketFactoryProvider.getCustomFactory());
+				TLSSocketFactory.upgrade(conn);
 
 				conn.setConnectTimeout(10000);
 				conn.setDoOutput(true);

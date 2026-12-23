@@ -8,6 +8,8 @@
 package dev.l3g7.griefer_utils.core.api.misc;
 
 import dev.l3g7.griefer_utils.core.api.file_provider.FileProvider;
+import dev.l3g7.griefer_utils.core.api.misc.primitives.containers.Lazy;
+import dev.pymdk.awslcjsse.AwsLcJsse;
 
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLSocketFactory;
@@ -32,20 +34,20 @@ import java.util.UUID;
  */
 public class CustomSSLSocketFactoryProvider {
 
-	private static final SSLSocketFactory customFactory;
+	private static final Lazy<SSLSocketFactory> customFactory = new Lazy<>(() -> AwsLcJsse.isAvailable() ? AwsLcJsse.socketFactory() : buildFallbackFactory());
 
 	public static SSLSocketFactory getCustomFactory() {
-		return customFactory;
+		return customFactory.get();
 	}
 
-	static {
+	private static SSLSocketFactory buildFallbackFactory() {
 		try {
 			KeyStore keyStore = getKeyStore();
 			SSLContext sslContext = SSLContext.getInstance("SSL");
 			TrustManagerFactory trustManagerFactory = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
 			trustManagerFactory.init(keyStore);
 			sslContext.init(null, trustManagerFactory.getTrustManagers(), new SecureRandom());
-			customFactory = sslContext.getSocketFactory();
+			return sslContext.getSocketFactory();
 		} catch (GeneralSecurityException | IOException e) {
 			throw new RuntimeException(e);
 		}

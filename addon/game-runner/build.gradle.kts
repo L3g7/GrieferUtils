@@ -24,4 +24,7 @@ dependencies {
 
 	// PyMDK Mapper (Reflection, LabyMod 3)
 	implementation("dev.pymdk:mapper:2.0.0")
+
+	// AWS-LC Bindings (TLS 1.3 and PQ support + updated certs)
+	implementation("dev.pymdk:aws-lc-jsse:1.0.0")
 }

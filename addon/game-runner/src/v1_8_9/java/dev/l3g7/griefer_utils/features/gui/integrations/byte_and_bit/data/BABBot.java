@@ -10,9 +10,9 @@ package dev.l3g7.griefer_utils.features.gui.integrations.byte_and_bit.data;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import dev.l3g7.griefer_utils.core.api.bridges.LabyBridge;
-import dev.l3g7.griefer_utils.core.api.misc.CustomSSLSocketFactoryProvider;
 import dev.l3g7.griefer_utils.core.api.misc.NTP;
 import dev.l3g7.griefer_utils.core.api.misc.PlayerKeyPair;
+import dev.l3g7.griefer_utils.core.api.misc.TLSSocketFactory;
 import dev.l3g7.griefer_utils.core.api.util.StringUtil;
 import dev.l3g7.griefer_utils.core.api.util.io.IO;
 import dev.l3g7.griefer_utils.core.misc.NameCache;
@@ -23,7 +23,6 @@ import org.apache.http.NameValuePair;
 import org.apache.http.client.entity.UrlEncodedFormEntity;
 import org.apache.http.message.BasicNameValuePair;
 
-import javax.net.ssl.HttpsURLConnection;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -129,9 +128,7 @@ public class BABBot {
 
 	private InputStream postRequest(String url, NameValuePair[] body) throws IOException {
 		HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
-
-		if (conn instanceof HttpsURLConnection)
-			((HttpsURLConnection) conn).setSSLSocketFactory(CustomSSLSocketFactoryProvider.getCustomFactory());
+		TLSSocketFactory.upgrade(conn);
 
 		conn.addRequestProperty("User-Agent", "GrieferUtils v" + LabyBridge.labyBridge.addonVersion());
 		conn.setConnectTimeout(10000);

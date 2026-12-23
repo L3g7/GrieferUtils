@@ -12,12 +12,14 @@ import dev.l3g7.griefer_utils.core.api.bridges.Bridge;
 import dev.l3g7.griefer_utils.core.api.file_provider.FileProvider;
 import dev.l3g7.griefer_utils.core.api.mapping.Mapper;
 import dev.l3g7.griefer_utils.core.api.misc.LibLoader;
+import dev.l3g7.griefer_utils.core.api.misc.TLSSocketFactory;
 import dev.l3g7.griefer_utils.core.api.reflection.Reflection;
 import dev.l3g7.griefer_utils.core.api.util.Util;
 import dev.l3g7.griefer_utils.core.api.util.io.IO;
 import dev.l3g7.griefer_utils.core.auto_update.AutoUpdater;
 import dev.l3g7.griefer_utils.core.injection.InjectorBase;
 import dev.l3g7.griefer_utils.labymod.laby3.patcher.RuntimePatcherLoader;
+import dev.pymdk.awslcjsse.AwsLcJsse;
 import net.labymod.addon.AddonLoader;
 import net.labymod.core.asm.LabyModCoreMod;
 import net.labymod.core.asm.LabyModTransformer;
@@ -70,6 +72,18 @@ public class Entrypoint implements AutoUpdater.Entrypoint {
 			"dev/pymdk", "mapper", "2.0.0",
 			"lo9LF81vE51XD6VrWJ6uIKNeRzRpl03GQPYJ/ZFoseE="
 		);
+		// AWS-LC Bindings: for modern crypto (TLSSocketFactory)
+		LibLoader.loadLibrary(
+			"https://maven.pymdk.dev",
+			"dev/pymdk", "aws-lc-jsse", TLSSocketFactory.awsLCVersion(),
+			TLSSocketFactory.awsLCHash()
+		);
+		//noinspection StringBufferReplaceableByString // Java 8 compat (We cannot use StringConcatShim here)
+		LibLoader.loadLibrary(
+			"https://maven.pymdk.dev",
+			"dev/pymdk", "aws-lc-jsse", TLSSocketFactory.awsLCVersion(), new StringBuilder().append("natives-").append(AwsLcJsse.platform()).toString(),
+			TLSSocketFactory.awsLCNativeHash()
+		);
 		// mXparser: for evaluating expressions (Calculator)
 		LibLoader.loadLibrary(
 			"https://repo1.maven.org/maven2",
@@ -94,6 +108,9 @@ public class Entrypoint implements AutoUpdater.Entrypoint {
 			"com/mojang", "brigadier", "1.0.18",
 			"7cSSaqS0kBD256xG79Yj+zj5UXNE0m9iUdeaJqlzjAs="
 		);
+
+		// Load TLS provider
+		TLSSocketFactory.initializeAwsLC();
 
 		// Load mappings for automatic name resolution in Reflection
 		Mapper.loadMappings(Launch.assetsDir.toPath(), labyBridge.forge() ? INTERMEDIARY : OBFUSCATED, true);

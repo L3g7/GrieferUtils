@@ -11,14 +11,13 @@ import com.google.gson.Gson;
 import com.google.gson.annotations.SerializedName;
 import dev.l3g7.griefer_utils.core.api.BugReporter;
 import dev.l3g7.griefer_utils.core.api.bridges.LabyBridge;
-import dev.l3g7.griefer_utils.core.api.misc.CustomSSLSocketFactoryProvider;
 import dev.l3g7.griefer_utils.core.api.misc.NTP;
 import dev.l3g7.griefer_utils.core.api.misc.PlayerKeyPair;
+import dev.l3g7.griefer_utils.core.api.misc.TLSSocketFactory;
 import dev.l3g7.griefer_utils.core.api.misc.ThreadFactory;
 import dev.l3g7.griefer_utils.core.api.misc.primitives.functions.Consumer;
 import dev.l3g7.griefer_utils.core.api.util.io.IO;
 
-import javax.net.ssl.HttpsURLConnection;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
@@ -83,8 +82,7 @@ public abstract class Request<R> {
 
 	protected R request(boolean sessionRenewed, boolean post) throws IOException {
 		HttpURLConnection conn = (HttpURLConnection) new URL(server + path).openConnection();
-		if (conn instanceof HttpsURLConnection httpsConn)
-			httpsConn.setSSLSocketFactory(CustomSSLSocketFactoryProvider.getCustomFactory());
+		TLSSocketFactory.upgrade(conn);
 
 		conn.addRequestProperty("User-Agent", "GrieferUtils v" + LabyBridge.labyBridge.addonVersion() + " | github.com/L3g7/GrieferUtils");
 		if (GUServer.isAvailable())

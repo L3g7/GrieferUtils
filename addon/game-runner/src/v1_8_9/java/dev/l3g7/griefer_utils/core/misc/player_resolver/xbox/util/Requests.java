@@ -8,12 +8,12 @@
 package dev.l3g7.griefer_utils.core.misc.player_resolver.xbox.util;
 
 import com.google.gson.JsonElement;
-import dev.l3g7.griefer_utils.core.api.misc.CustomSSLSocketFactoryProvider;
+import dev.l3g7.griefer_utils.core.api.misc.TLSSocketFactory;
 import dev.l3g7.griefer_utils.core.api.util.io.IO;
 
-import javax.net.ssl.HttpsURLConnection;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.Map;
 
@@ -46,8 +46,8 @@ public class Requests {
 	}
 
 	private static JsonElement request(String url, String method, Map<String, String> headers, byte[] payload) throws IOException {
-		HttpsURLConnection conn = (HttpsURLConnection) new URL(url).openConnection();
-		conn.setSSLSocketFactory(CustomSSLSocketFactoryProvider.getCustomFactory());
+		HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+		TLSSocketFactory.upgrade(conn);
 		conn.setRequestMethod(method);
 		headers.forEach(conn::setRequestProperty);
 		if (payload != null) {

@@ -30,7 +30,7 @@ public class Credits {
 		.description("Das Team hinter GrieferUtils, sowie Copyright und Lizenzen.")
 		.subSettings(filterNulls(
 			createPadding(5),
-			createIconSetting("Lizensiert unter Apache License 2.0", "../../scroll"),
+			createIconSetting("Lizensiert unter Apache License 2.0", "scroll", false),
 			createPadding(11),
 
 			HeaderSetting.create("Entwickler"),
@@ -93,9 +93,13 @@ public class Credits {
 	}
 
 	private static BaseSetting<?> createIconSetting(String displayName, String icon) {
+		return createIconSetting(displayName, icon, true);
+	}
+
+	private static BaseSetting<?> createIconSetting(String displayName, String icon, boolean prefixed) {
 		return CategorySetting.create()
 			.name(displayName)
-			.icon("high_res/credits/" + icon);
+			.icon(prefixed ? "high_res/credits/" + icon : icon);
 	}
 
 	private static BaseSetting<?> createPadding(int height) {

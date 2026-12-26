@@ -7,7 +7,7 @@
 
 package dev.l3g7.griefer_utils.core.util;
 
-import dev.l3g7.griefer_utils.core.api.reflection.Reflection;
+import dev.l3g7.griefer_utils.core.api.util.Util;
 import net.minecraft.block.Block;
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.init.Blocks;
@@ -15,6 +15,7 @@ import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.*;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.*;
 
@@ -28,34 +29,88 @@ public class ItemUtil {
 
 	public static ItemStack MISSING_TEXTURE = new ItemStack(Blocks.stone, 1, 10000);
 
-	public static final List<ItemStack> ALL_ITEMS = new ArrayList<>();
-	public static final List<ItemStack> CB_ITEMS = new ArrayList<>();
+	public static final List<ItemStack> ALL_ITEMS = Util.tryFatal(() -> {
+		ArrayList<ItemStack> items = new ArrayList<>();
+		for (Item item : Item.itemRegistry) {
+			if (item == null
+				|| item == Item.getItemFromBlock(Blocks.farmland) // Has no model
+				|| item == Item.getItemFromBlock(Blocks.lit_furnace)) // Has no model
+				continue;
 
-	public static ItemStack fromNBT(String nbt) {
-		try {
-			return ItemStack.loadItemStackFromNBT(JsonToNBT.getTagFromJson(nbt));
-		} catch (NBTException e) {
-			e.printStackTrace();
-			return createItem(barrier, 0, "§4Fehler");
+			item.getSubItems(item, CreativeTabs.tabAllSearch, items);
 		}
+
+		items.add(new ItemStack(Items.potionitem));
+		items.sort(Comparator.comparing(ItemStack::getDisplayName));
+		return items;
+	});
+
+	public static final List<ItemStack> CB_ITEMS = Util.tryFatal(() -> {
+		ArrayList<ItemStack> citybuilds = new ArrayList<>();
+		citybuilds.add(createItem(Items.nether_star, 0, "Egal"));
+
+		Block[] blocks = new Block[]{diamond_block, emerald_block, gold_block, redstone_block, lapis_block, coal_block,
+			emerald_ore, redstone_ore, diamond_ore, gold_ore, iron_ore, coal_ore, lapis_ore, bedrock, gravel, obsidian,
+			barrier, iron_block, barrier, prismarine, mossy_cobblestone, brick_block};
+
+		for (int i = 0; i < blocks.length; i++)
+			citybuilds.add(createItem(blocks[i], 0, "CB" + (i + 1)));
+
+		citybuilds.set(17, createItem(stone, 6, "CB17"));
+		citybuilds.set(19, createItem(prismarine, 2, "CB19"));
+		citybuilds.add(createItem(sapling, 5, "Nature"));
+		citybuilds.add(createItem(sapling, 3, "Extreme"));
+		citybuilds.add(createItem(netherrack, 0, "CBE"));
+		citybuilds.add(createItem(Items.water_bucket, 0, "Wasser"));
+		citybuilds.add(createItem(Items.lava_bucket, 0, "Lava"));
+		citybuilds.add(createItem(beacon, 0, "Event"));
+		return citybuilds;
+	});
+
+	// Item creation
+
+	public static ItemStack createItem(Item item, int variant, String name) {return createItem(new ItemStack(item, 1, variant), false, name);}
+
+	public static ItemStack createItem(Item item, int variant, boolean enchanted) {return createItem(new ItemStack(item, 1, variant), enchanted, null);}
+
+	public static ItemStack createItem(Block block, int variant, boolean enchanted) {return createItem(new ItemStack(block, 1, variant), enchanted, null);}
+
+	public static ItemStack createItem(Block block, int variant, String name) {return createItem(new ItemStack(block, 1, variant), false, name);}
+
+	public static ItemStack createItem(ItemStack stack, boolean enchanted, String name) {
+		if (enchanted) {
+			stack.setTagCompound(new NBTTagCompound());
+			stack.getTagCompound().setTag("ench", new NBTTagList());
+		}
+
+		if (name != null)
+			stack.setStackDisplayName(name);
+
+		return stack;
 	}
 
-	public static List<String> getLore(ItemStack itemStack) {
-		List<String> lore = new ArrayList<>();
+	// Lore
 
+	private static NBTTagList getLoreNBT(ItemStack itemStack) {
 		if (itemStack == null)
-			return lore;
+			return null;
 
 		NBTTagCompound tag = itemStack.getTagCompound();
 		if (tag == null || !tag.hasKey("display", 10))
-			return lore;
+			return null;
 
 		NBTTagCompound nbt = tag.getCompoundTag("display");
 		if (nbt.getTagId("Lore") != 9)
-			return lore;
+			return null;
 
-		NBTTagList tagList = nbt.getTagList("Lore", 8);
-		if (tagList.tagCount() < 1)
+		return nbt.getTagList("Lore", 8);
+	}
+
+	public static @NotNull List<String> getLore(ItemStack itemStack) {
+		List<String> lore = new ArrayList<>();
+
+		NBTTagList tagList = getLoreNBT(itemStack);
+		if (tagList == null || tagList.tagCount() < 1)
 			return lore;
 
 		for (int i = 0; i < tagList.tagCount(); i++)
@@ -64,14 +119,14 @@ public class ItemUtil {
 		return lore;
 	}
 
-	public static String getLoreAtIndex(ItemStack itemStack, int index) {
-		List<String> lore = getLore(itemStack);
-		return lore.size() > index ? lore.get(index) : "";
+	public static @NotNull String getLoreAtIndex(ItemStack itemStack, int index) {
+		NBTTagList tagList = getLoreNBT(itemStack);
+		return tagList != null && tagList.tagCount() > index ? tagList.getStringTagAt(index) : "";
 	}
 
-	public static String getLastLore(ItemStack itemStack) {
-		List<String> lore = getLore(itemStack);
-		return lore.size() > 0 ? lore.get(lore.size() - 1) : "";
+	public static @NotNull String getLastLore(ItemStack itemStack) {
+		NBTTagList tagList = getLoreNBT(itemStack);
+		return tagList != null && tagList.tagCount() > 0 ? tagList.getStringTagAt(tagList.tagCount() - 1) : "";
 	}
 
 	public static ItemStack setLore(ItemStack itemStack, String... lore) {
@@ -95,9 +150,7 @@ public class ItemUtil {
 		return itemStack;
 	}
 
-	public static String serializeNBT(ItemStack stack) {
-		return stack.writeToNBT(new NBTTagCompound()).toString();
-	}
+	// Metadata
 
 	public static boolean canBeRepaired(ItemStack itemStack) {
 		// The repair cost of the item (Source: ContainerRepair#updateRepairOutput()).
@@ -132,9 +185,49 @@ public class ItemUtil {
 			: itemStack.stackSize;
 	}
 
-	public static NBTTagCompound safeCopy(NBTTagCompound tag) {
-		HashMap<String, NBTBase> tagMap = Reflection.get(tag, "tagMap");
+	// Enchantments
 
+	public record ItemEnchantment(int id, int level) {}
+
+	public static void setEnchantments(ItemStack itemStack, ItemEnchantment... enchantments) {
+		NBTTagCompound tag = itemStack.getTagCompound();
+		if (tag == null) {
+			tag = new NBTTagCompound();
+		}
+
+		NBTTagList ench = tag.getTagList("ench", TAG_LIST);
+		if (ench == null) ench = new NBTTagList();
+
+		for (ItemEnchantment e : enchantments) {
+			NBTTagCompound compound = new NBTTagCompound();
+			compound.setInteger("id", e.id());
+			compound.setInteger("lvl", e.level());
+			ench.appendTag(compound);
+		}
+
+		tag.setTag("ench", ench);
+		itemStack.setTagCompound(tag);
+	}
+
+	// De/Serialization
+
+	public static ItemStack fromNBT(String nbt) {
+		try {
+			return ItemStack.loadItemStackFromNBT(JsonToNBT.getTagFromJson(nbt));
+		} catch (NBTException e) {
+			e.printStackTrace();
+			return createItem(barrier, 0, "§4Fehler");
+		}
+	}
+
+	public static String serializeNBT(ItemStack stack) {
+		return stack.writeToNBT(new NBTTagCompound()).toString();
+	}
+
+	/**
+	 * Concurrency-safe ItemStack copy hack.
+	 */
+	public static NBTTagCompound safeCopy(NBTTagCompound tag) {
 		NBTTagCompound newCompound = null;
 
 		long start = System.currentTimeMillis();
@@ -144,6 +237,7 @@ public class ItemUtil {
 				newCompound = (NBTTagCompound) tag.copy();
 			} catch (ConcurrentModificationException ignored) {
 			} catch (NullPointerException e) {
+				// Entry can be null while another thread modifies the item, should never be null when modification is done
 				if (System.currentTimeMillis() - start >= 1000)
 					throw new RuntimeException("NPE while safe copying " + tag);
 			}
@@ -152,86 +246,4 @@ public class ItemUtil {
 		return newCompound;
 	}
 
-	public static ItemStack createItem(Item item, int meta, String name) { return createItem(new ItemStack(item, 1, meta), false, name); }
-	public static ItemStack createItem(Item item, int meta, boolean enchanted) { return createItem(new ItemStack(item, 1, meta), enchanted, null); }
-	public static ItemStack createItem(Block block, int meta, boolean enchanted) { return createItem(new ItemStack(block, 1, meta), enchanted, null); }
-	public static ItemStack createItem(Block block, int meta, String name) { return createItem(new ItemStack(block, 1, meta), false, name); }
-	public static ItemStack createItem(ItemStack stack, boolean enchanted, String name) {
-		if (enchanted) {
-			stack.setTagCompound(new NBTTagCompound());
-			stack.getTagCompound().setTag("ench", new NBTTagList());
-		}
-
-		if (name != null)
-			stack.setStackDisplayName(name);
-
-		return stack;
-	}
-
-	static {
-		for (Item item : Item.itemRegistry) {
-			if (item == null
-				|| item == Item.getItemFromBlock(Blocks.farmland) // Has no model
-				|| item == Item.getItemFromBlock(Blocks.lit_furnace)) // Has no model
-				continue;
-
-			item.getSubItems(item, CreativeTabs.tabAllSearch, ALL_ITEMS);
-		}
-
-		ALL_ITEMS.add(new ItemStack(Items.potionitem));
-		ALL_ITEMS.sort(Comparator.comparing(ItemStack::getDisplayName));
-
-		CB_ITEMS.add(createItem(Items.nether_star, 0, "Egal"));
-
-		Block[] blocks = new Block[]{diamond_block, emerald_block, gold_block, redstone_block, lapis_block, coal_block, emerald_ore, redstone_ore, diamond_ore, gold_ore, iron_ore, coal_ore, lapis_ore, bedrock, gravel, obsidian, barrier, iron_block, barrier, prismarine, mossy_cobblestone, brick_block};
-		for (int i = 0; i < blocks.length; i++)
-			CB_ITEMS.add(createItem(blocks[i], 0, "CB" + (i + 1)));
-
-		CB_ITEMS.set(17, createItem(stone, 6, "CB17"));
-		CB_ITEMS.set(19, createItem(prismarine, 2, "CB19"));
-		CB_ITEMS.add(createItem(sapling, 5, "Nature"));
-		CB_ITEMS.add(createItem(sapling, 3, "Extreme"));
-		CB_ITEMS.add(createItem(netherrack, 0, "CBE"));
-		CB_ITEMS.add(createItem(Items.water_bucket, 0, "Wasser"));
-		CB_ITEMS.add(createItem(Items.lava_bucket, 0, "Lava"));
-		CB_ITEMS.add(createItem(beacon, 0, "Event"));
-	}
-
-	public static class ItemEnchantment {
-		int id;
-		int lvl;
-
-		public ItemEnchantment(int id, int lvl) {
-			this.id = id;
-			this.lvl = lvl;
-		}
-
-		NBTTagCompound getCompound() {
-			NBTTagCompound compound = new NBTTagCompound();
-			compound.setInteger("id", id);
-			compound.setInteger("lvl", lvl);
-			return compound;
-		}
-	}
-
-	public static ItemStack setEnchantments(ItemStack itemStack, ItemEnchantment... enchantments) {
-		return setEnchantments(itemStack, new ArrayList<>(Arrays.asList(enchantments)));
-	}
-
-	public static ItemStack setEnchantments(ItemStack itemStack, ArrayList<ItemEnchantment> enchantments) {
-		NBTTagCompound tag = itemStack.getTagCompound();
-		if (tag == null) {
-			tag = new NBTTagCompound();
-		}
-
-		NBTTagList ench = tag.getTagList("ench", TAG_LIST);
-		if (ench == null) ench = new NBTTagList();
-
-		for (ItemEnchantment e : enchantments)
-			ench.appendTag(e.getCompound());
-
-		tag.setTag("ench", ench);
-		itemStack.setTagCompound(tag);
-		return itemStack;
-	}
 }

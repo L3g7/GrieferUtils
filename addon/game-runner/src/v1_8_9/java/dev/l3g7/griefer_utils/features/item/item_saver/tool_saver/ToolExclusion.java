@@ -12,6 +12,7 @@ import com.google.gson.JsonObject;
 import dev.l3g7.griefer_utils.core.settings.BaseSetting;
 import dev.l3g7.griefer_utils.core.settings.types.list.ListEntry;
 import dev.l3g7.griefer_utils.core.util.ItemUtil;
+import dev.l3g7.griefer_utils.core.util.ItemUtil.ItemReference;
 import net.minecraft.item.ItemStack;
 
 import java.util.Collections;
@@ -19,13 +20,13 @@ import java.util.List;
 
 public final class ToolExclusion implements ListEntry {
 
-	private transient ItemStack stack;
+	private transient ItemReference stack;
 	private String name;
 
 	public ToolExclusion() {}
 
 	public ToolExclusion(ItemStack stack) {
-		this.stack = normalizeStack(stack);
+		this.stack = ItemReference.of(normalizeStack(stack));
 		this.name = stack.getDisplayName();
 	}
 
@@ -46,7 +47,7 @@ public final class ToolExclusion implements ListEntry {
 		return is;
 	}
 
-	public ItemStack getStack() {
+	public ItemReference getStack() {
 		return stack;
 	}
 
@@ -58,14 +59,14 @@ public final class ToolExclusion implements ListEntry {
 	@Override
 	public void load(JsonElement element) {
 		JsonObject data = element.getAsJsonObject();
-		this.stack = ItemUtil.fromNBT(data.get("nbt").getAsString());
+		this.stack = ItemUtil.deserialize(data.get("nbt").getAsString());
 		this.name = data.get("name").getAsString();
 	}
 
 	@Override
 	public JsonElement encode() {
 		JsonObject data = new JsonObject();
-		data.addProperty("nbt", ItemUtil.serializeNBT(this.stack));
+		data.addProperty("nbt", stack.serialize());
 		data.addProperty("name", this.name);
 		return data;
 	}
@@ -77,6 +78,6 @@ public final class ToolExclusion implements ListEntry {
 
 	@Override
 	public ItemStack itemIcon() {
-		return this.stack;
+		return this.stack.load();
 	}
 }

@@ -187,7 +187,7 @@ class BetterHopperVisualisation implements Disableable {
 			return;
 
 		int slotId = isSettings ? 34 : 52;
-		ItemStack stack = ItemUtil.fromNBT(String.format(ENABLE_VISUALISATION_NBT, displayTime.get(), isSettings ? "die Verbindung" : "alle Verbindungen"));
+		ItemStack stack = ItemUtil.deserializeNow(String.format(ENABLE_VISUALISATION_NBT, displayTime.get(), isSettings ? "die Verbindung" : "alle Verbindungen"));
 		chest.inventorySlots.getSlot(slotId).putStack(stack);
 	}
 

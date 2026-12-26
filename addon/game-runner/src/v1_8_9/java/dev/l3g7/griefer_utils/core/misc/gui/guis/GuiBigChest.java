@@ -11,6 +11,7 @@ import dev.l3g7.griefer_utils.core.api.event_bus.EventListener;
 import dev.l3g7.griefer_utils.core.events.network.PacketEvent.PacketSendEvent;
 import dev.l3g7.griefer_utils.core.misc.gui.elements.laby_polyfills.DrawUtils;
 import dev.l3g7.griefer_utils.core.util.ItemUtil;
+import dev.l3g7.griefer_utils.core.util.ItemUtil.ItemReference;
 import dev.l3g7.griefer_utils.core.util.MinecraftUtil;
 import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.client.renderer.GlStateManager;
@@ -33,7 +34,7 @@ import static dev.l3g7.griefer_utils.core.util.MinecraftUtil.*;
 
 public class GuiBigChest extends GuiContainer {
 
-	protected static final ItemStack BACK_BUTTON = ItemUtil.fromNBT("{id:\"minecraft:skull\",Count:1b,tag:{display:{Name:\"§f" + "Zurück" + "\"},SkullOwner:{Id:\"00000000-0000-0000-0000-000000000000\",Properties:{textures:[0:{Value:\"" + "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHBzOi8vdGV4dHVyZXMubWluZWNyYWZ0Lm5ldC90ZXh0dXJlL2Y3YWFjYWQxOTNlMjIyNjk3MWVkOTUzMDJkYmE0MzM0MzhiZTQ2NDRmYmFiNWViZjgxODA1NDA2MTY2N2ZiZTIifX19" + "\"}]}}},Damage:3s}");
+	protected static final ItemReference BACK_BUTTON = ItemUtil.deserialize("{id:\"minecraft:skull\",Count:1b,tag:{display:{Name:\"§f" + "Zurück" + "\"},SkullOwner:{Id:\"00000000-0000-0000-0000-000000000000\",Properties:{textures:[0:{Value:\"" + "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHBzOi8vdGV4dHVyZXMubWluZWNyYWZ0Lm5ldC90ZXh0dXJlL2Y3YWFjYWQxOTNlMjIyNjk3MWVkOTUzMDJkYmE0MzM0MzhiZTQ2NDRmYmFiNWViZjgxODA1NDA2MTY2N2ZiZTIifX19" + "\"}]}}},Damage:3s}");
 	protected static final ItemStack FILLER = ItemUtil.createItem(Blocks.stained_glass_pane, 7, "§7");
 
 	protected static final ResourceLocation CHEST_GUI_TEXTURE = new ResourceLocation("textures/gui/container/generic_54.png");
@@ -55,7 +56,7 @@ public class GuiBigChest extends GuiContainer {
 
 	public GuiBigChest(String title, int rows, GuiBigChest previousGui) {
 		this(title, rows);
-		addItem((rows - 1) * 9, BACK_BUTTON, previousGui::open);
+		addItem((rows - 1) * 9, BACK_BUTTON.load(), previousGui::open);
 	}
 
 	private GuiBigChest(IInventory inv) {

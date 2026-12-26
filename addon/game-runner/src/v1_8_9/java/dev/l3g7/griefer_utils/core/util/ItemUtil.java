@@ -18,6 +18,7 @@ import net.minecraft.nbt.*;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.*;
+import java.util.function.Consumer;
 
 import static net.minecraft.init.Blocks.*;
 import static net.minecraftforge.common.util.Constants.NBT.TAG_LIST;
@@ -27,6 +28,7 @@ import static net.minecraftforge.common.util.Constants.NBT.TAG_LIST;
  */
 public class ItemUtil {
 
+	private static final ItemStack FALLBACK = createItem(barrier, 0, "§4Fehler");
 	public static ItemStack MISSING_TEXTURE = new ItemStack(Blocks.stone, 1, 10000);
 
 	public static final List<ItemStack> ALL_ITEMS = Util.tryFatal(() -> {
@@ -211,16 +213,26 @@ public class ItemUtil {
 
 	// De/Serialization
 
-	public static ItemStack fromNBT(String nbt) {
+	public static @NotNull ItemReference deserialize(String nbt) {
 		try {
-			return ItemStack.loadItemStackFromNBT(JsonToNBT.getTagFromJson(nbt));
+			return new ItemReference(JsonToNBT.getTagFromJson(nbt), null);
 		} catch (NBTException e) {
 			e.printStackTrace();
-			return createItem(barrier, 0, "§4Fehler");
+			return ItemReference.of(FALLBACK);
 		}
 	}
 
-	public static String serializeNBT(ItemStack stack) {
+	public static @NotNull ItemStack deserializeNow(String nbt) {
+		try {
+			var stack = ItemStack.loadItemStackFromNBT(JsonToNBT.getTagFromJson(nbt));
+			return stack == null ? FALLBACK : stack;
+		} catch (NBTException e) {
+			e.printStackTrace();
+			return FALLBACK;
+		}
+	}
+
+	public static String serialize(ItemStack stack) {
 		return stack.writeToNBT(new NBTTagCompound()).toString();
 	}
 
@@ -244,6 +256,57 @@ public class ItemUtil {
 		} while (newCompound == null);
 
 		return newCompound;
+	}
+
+	/**
+	 * ItemStack with deferred deserialization and lossless recoding of unknown items.
+	 */
+	public static class ItemReference {
+		private Consumer<ItemStack> normalize = null;
+		private NBTTagCompound nbt;
+		private ItemStack item;
+
+		private ItemReference(NBTTagCompound nbt, ItemStack item) {
+			this.nbt = nbt;
+			this.item = item;
+		}
+
+		public static ItemReference of(ItemStack item) {
+			return new ItemReference(null, item);
+		}
+
+		public void normalize(Consumer<ItemStack> normalize) {
+			if (this.normalize == null) {
+				this.normalize = normalize;
+				return;
+			}
+
+			var ogNormalize = this.normalize;
+			this.normalize = v -> {
+				ogNormalize.accept(v);
+				normalize.accept(v);
+			};
+		}
+
+		public ItemStack load() {
+			if (item == null) {
+				item = ItemStack.loadItemStackFromNBT(nbt);
+				if (item == null)
+					return FALLBACK;
+			}
+
+			if (normalize != null)
+				normalize.accept(item);
+
+			return item;
+		}
+
+		public String serialize() {
+			if (nbt == null)
+				nbt = load().writeToNBT(new NBTTagCompound());
+
+			return nbt.toString();
+		}
 	}
 
 }

@@ -41,7 +41,7 @@ public interface CreditsSettings {
 
 		String nbt = "{id:\"minecraft:cookie\",Count:1b,tag:{display:{Lore:[\"\",\"§f§lGuten Appetit!\",\"§7Signiert von §aGrieferUtils §7am §e%s\"],Name:\"§6§lKeks\"}},Damage:0s}";
 		nbt = String.format(nbt, new SimpleDateFormat("dd.MM.yyyy").format(new Date()));
-		boolean success = player().inventory.addItemStackToInventory(ItemUtil.fromNBT(nbt));
+		boolean success = player().inventory.addItemStackToInventory(ItemUtil.deserializeNow(nbt));
 		labyBridge.notify("§6Keks", success ? "Guten Appetit!" : "§eDu musst Platz im Inventar haben!");
 		MinecraftUtil.closeClientsideGUI();
 	}

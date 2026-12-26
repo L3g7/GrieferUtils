@@ -14,6 +14,7 @@ import dev.l3g7.griefer_utils.core.settings.types.StringSetting;
 import dev.l3g7.griefer_utils.core.settings.types.SwitchSetting;
 import dev.l3g7.griefer_utils.core.settings.types.list.ListEntry;
 import dev.l3g7.griefer_utils.core.util.ItemUtil;
+import dev.l3g7.griefer_utils.core.util.ItemUtil.ItemReference;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 
@@ -30,7 +31,7 @@ public class ItemProtection implements ListEntry {
 
 	protected static final ItemProtection UNPROTECTED = new ItemProtection();
 
-	private transient ItemStack stack;
+	private transient ItemReference stack;
 
 	private final StringSetting name = StringSetting.create()
 		.name("Anzeigename")
@@ -66,7 +67,7 @@ public class ItemProtection implements ListEntry {
 	public ItemProtection() {}
 
 	public ItemProtection(ItemStack stack) {
-		loadFromStack(stack);
+		loadFromStack(ItemReference.of(stack.copy()));
 	}
 
 	public boolean isProtected() {
@@ -94,16 +95,17 @@ public class ItemProtection implements ListEntry {
 			return false;
 
 		// Compare item
-		if (this.stack.getItem() != stack.getItem())
+		var self = this.stack.load();
+		if (self.getItem() != stack.getItem())
 			return false;
 
 		// Compare metadata
-		if (!stack.isItemStackDamageable() && this.stack.getMetadata() != stack.getMetadata())
+		if (!stack.isItemStackDamageable() && self.getMetadata() != stack.getMetadata())
 			return false;
 
 		// Compare NBT tags
 		NBTTagCompound stackNBT = stack.getTagCompound();
-		NBTTagCompound settingNBT = this.stack.getTagCompound();
+		NBTTagCompound settingNBT = self.getTagCompound();
 
 		if (stackNBT == null)
 			return settingNBT == null;
@@ -111,6 +113,7 @@ public class ItemProtection implements ListEntry {
 		NBTTagCompound cleanedStackNBT = ItemUtil.safeCopy(stackNBT);
 		for (String ignoredTag : IGNORED_TAGS)
 			cleanedStackNBT.removeTag(ignoredTag);
+
 		return cleanedStackNBT.equals(settingNBT);
 	}
 
@@ -119,31 +122,31 @@ public class ItemProtection implements ListEntry {
 		return Arrays.asList(name, denyDrop, denyItemPickup, denyLeftClick, denyRightClick);
 	}
 
-	private void loadFromStack(ItemStack stack) {
-		this.stack = stack.copy();
+	private void loadFromStack(ItemReference stack) {
+		this.stack = stack;
+		stack.normalize(item -> {
+			if (item.isItemStackDamageable())
+				item.setItemDamage(0);
 
-		if (this.stack.isItemStackDamageable())
-			this.stack.setItemDamage(0);
+			if (item.hasTagCompound())
+				for (String ignoredTag : IGNORED_TAGS)
+					item.getTagCompound().removeTag(ignoredTag);
 
-		if (this.stack.hasTagCompound()) {
-			for (String ignoredTag : IGNORED_TAGS)
-				this.stack.getTagCompound().removeTag(ignoredTag);
-		}
+			item.stackSize = 1;
 
-		this.stack.stackSize = 1;
+			name.defaultValue(item.getDisplayName());
 
-		this.name.set(stack.getDisplayName());
-
-		// Deny left click if item is a tool, otherwise deny right click by default
-		denyLeftClick.set(stack.isItemStackDamageable());
-		denyRightClick.set(!stack.isItemStackDamageable());
+			// Deny left click if item is a tool, otherwise deny right click by default
+			denyLeftClick.defaultValue(item.isItemStackDamageable());
+			denyRightClick.defaultValue(!item.isItemStackDamageable());
+		});
 	}
 
 	@Override
 	public void load(JsonElement element) {
 		JsonObject data = element.getAsJsonObject();
 
-		loadFromStack(ItemUtil.fromNBT(data.get("nbt").getAsString()));
+		loadFromStack(ItemUtil.deserialize(data.get("nbt").getAsString()));
 		this.name.set(data.get("name").getAsString());
 
 		this.denyDrop.set(data.get("deny_drop").getAsBoolean());
@@ -156,7 +159,7 @@ public class ItemProtection implements ListEntry {
 	public JsonElement encode() {
 		JsonObject entry = new JsonObject();
 
-		entry.addProperty("nbt", ItemUtil.serializeNBT(this.stack));
+		entry.addProperty("nbt", this.stack.serialize());
 		entry.addProperty("name", this.name.get());
 
 		entry.addProperty("deny_drop", this.denyDrop.get());
@@ -174,7 +177,7 @@ public class ItemProtection implements ListEntry {
 
 	@Override
 	public ItemStack itemIcon() {
-		return this.stack;
+		return this.stack.load();
 	}
 
 }

@@ -42,7 +42,7 @@ public class GuiFreestuff extends GuiSearchable<FreeStuff> {
 	private List<FreeStuff> allCurrentFreeStuffs = new ArrayList<>();
 
 	public GuiFreestuff() {
-		super("§8§lFreestuff", 7, GuiGrieferInfo.GUI, "Suchen...", Comparator.comparing(FreeStuff::toString));
+		super("§8§lFreestuff", 7, GuiGrieferInfo.GUI.get(), "Suchen...", Comparator.comparing(FreeStuff::toString));
 
 		for (Entry<Integer, ItemStack> cb : BigChestUtil.getCBs().entrySet()) {
 			String asFilter = cb.getValue().getDisplayName().replaceAll("§.", "");

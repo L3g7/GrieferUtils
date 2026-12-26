@@ -8,6 +8,7 @@
 package dev.l3g7.griefer_utils.features.chat.ingoing.chat_menu;
 
 import dev.l3g7.griefer_utils.core.misc.gui.elements.laby_polyfills.DrawUtils;
+import dev.l3g7.griefer_utils.core.util.ItemUtil.ItemReference;
 import dev.l3g7.griefer_utils.features.chat.ingoing.chat_menu.entry.ChatMenuEntry;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.item.ItemStack;
@@ -98,8 +99,8 @@ public class ChatMenuRenderer {
 	private void drawIcon(ChatMenuEntry entry, int x, int y) {
 		ItemStack stack;
 
-		if (entry.icon instanceof ItemStack) {
-			stack = ((ItemStack) entry.icon);
+		if (entry.icon instanceof ItemReference) {
+			stack = ((ItemReference) entry.icon).load();
 		} else {
 			entry.drawIcon(x, y, 12, 12);
 			return;

@@ -36,7 +36,7 @@ public class GuiBotShops extends GuiSearchable<BotShop> {
 	private final GuiBigChest CB_SELECT_GUI = new GuiBigChest("§8§lBotshops - Citybuild", 7, this);
 
 	public GuiBotShops() {
-		super("§8§lBotshops", 7, GuiGrieferInfo.GUI, "Botshop suchen...", Comparator.comparing(BotShop::toString));
+		super("§8§lBotshops", 7, GuiGrieferInfo.GUI.get(), "Botshop suchen...", Comparator.comparing(BotShop::toString));
 
 		for (Entry<Integer, ItemStack> cb : BigChestUtil.getCBs().entrySet()) {
 			String asFilter = cb.getValue().getDisplayName().replaceAll("§.", "");

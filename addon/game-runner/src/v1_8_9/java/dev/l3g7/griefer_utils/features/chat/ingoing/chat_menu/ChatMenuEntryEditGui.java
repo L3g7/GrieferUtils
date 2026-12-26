@@ -14,6 +14,7 @@ import dev.l3g7.griefer_utils.core.misc.gui.elements.*;
 import dev.l3g7.griefer_utils.core.misc.gui.elements.laby_polyfills.DrawUtils;
 import dev.l3g7.griefer_utils.core.misc.gui.elements.laby_polyfills.Scrollbar;
 import dev.l3g7.griefer_utils.core.util.ItemUtil;
+import dev.l3g7.griefer_utils.core.util.ItemUtil.ItemReference;
 import dev.l3g7.griefer_utils.core.util.MinecraftUtil;
 import dev.l3g7.griefer_utils.features.chat.ingoing.chat_menu.entry.ChatMenuEntry;
 import dev.l3g7.griefer_utils.features.chat.ingoing.chat_menu.entry.ChatMenuEntry.Action;
@@ -149,7 +150,7 @@ public class ChatMenuEntryEditGui extends Gui {
 		actionInput.setText((String) editedEntry.command);
 		iconInput.select(editedEntry.iconType);
 		switch (editedEntry.iconType) {
-			case ITEM -> itemIconInput.setSelected((ItemStack) editedEntry.icon);
+			case ITEM -> itemIconInput.setSelected(((ItemReference) editedEntry.icon).load());
 			case IMAGE_FILE -> fileIconInput.select((File) editedEntry.icon);
 		}
 	}
@@ -327,7 +328,7 @@ public class ChatMenuEntryEditGui extends Gui {
 		editedEntry.action = actionTypeInput.getSelected();
 		editedEntry.command = actionInput.getText();
 		editedEntry.iconType = iconInput.getSelected();
-		editedEntry.icon = iconInput.getSelected() == ITEM ? itemIconInput.getSelected() : fileIconInput.getSelection();
+		editedEntry.icon = iconInput.getSelected() == ITEM ? ItemReference.of(itemIconInput.getSelected()) : fileIconInput.getSelection();
 
 		if (this.editedEntry == null)
 			ChatMenu.get().entries.add(editedEntry);

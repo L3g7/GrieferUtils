@@ -53,7 +53,7 @@ public class DataHandler {
 		GrieferInfoItems grieferInfoItems = event.read("grieferInfoItems", GrieferInfoItems.class);
 
 		for (Entry<String, GrieferInfoItem> itemEntry : grieferInfoItems.entrySet()) {
-			ItemStack stack = ItemUtil.fromNBT(itemEntry.getValue().stack);
+			ItemStack stack = ItemUtil.deserializeNow(itemEntry.getValue().stack);
 			if (stack == null) {
 				if (staticDataReceiveEvent != null)
 					BugReporter.reportError("Could not deserialize GI item " + itemEntry.getKey() + ": " + itemEntry.getValue().stack + " returned null");

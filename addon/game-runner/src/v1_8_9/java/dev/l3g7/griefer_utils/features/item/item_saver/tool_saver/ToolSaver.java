@@ -8,7 +8,6 @@
 package dev.l3g7.griefer_utils.features.item.item_saver.tool_saver;
 
 import dev.l3g7.griefer_utils.core.api.bridges.Bridge;
-import dev.l3g7.griefer_utils.core.api.bridges.Bridge.ExclusiveTo;
 import dev.l3g7.griefer_utils.core.api.event_bus.EventListener;
 import dev.l3g7.griefer_utils.core.api.file_provider.Singleton;
 import dev.l3g7.griefer_utils.core.api.misc.Constants;
@@ -31,7 +30,6 @@ import net.minecraft.network.play.client.C07PacketPlayerDigging;
 import net.minecraft.network.play.client.C08PacketPlayerBlockPlacement;
 import net.minecraft.util.MovingObjectPosition;
 
-import static dev.l3g7.griefer_utils.core.api.bridges.Bridge.Version.LABY_4;
 import static dev.l3g7.griefer_utils.core.api.bridges.LabyBridge.display;
 import static dev.l3g7.griefer_utils.core.api.bridges.LabyBridge.labyBridge;
 import static dev.l3g7.griefer_utils.core.util.MinecraftUtil.*;
@@ -119,10 +117,10 @@ public class ToolSaver extends Feature {
 		if (stack == null)
 			return false;
 
-		String nbt = ItemUtil.serializeNBT(ToolExclusion.normalizeStack(stack));
+		String nbt = ItemUtil.serialize(ToolExclusion.normalizeStack(stack));
 
 		for (ToolExclusion protection : exclusions.get()) // NOTE: better NBT comparison
-			if (nbt.equals(ItemUtil.serializeNBT(protection.getStack())))
+			if (nbt.equals(protection.getStack().serialize()))
 				return true;
 
 		return false;

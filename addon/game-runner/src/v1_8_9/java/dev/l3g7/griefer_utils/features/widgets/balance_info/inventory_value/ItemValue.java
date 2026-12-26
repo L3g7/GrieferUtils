@@ -13,6 +13,7 @@ import dev.l3g7.griefer_utils.core.settings.BaseSetting;
 import dev.l3g7.griefer_utils.core.settings.types.NumberSetting;
 import dev.l3g7.griefer_utils.core.settings.types.list.ListEntry;
 import dev.l3g7.griefer_utils.core.util.ItemUtil;
+import dev.l3g7.griefer_utils.core.util.ItemUtil.ItemReference;
 import dev.l3g7.griefer_utils.features.chat.outgoing.Calculator;
 import net.minecraft.item.ItemStack;
 
@@ -31,7 +32,7 @@ public class ItemValue implements ListEntry {
 	private static final Pattern OBFUSCATED_TEXT_PATTERN = Pattern.compile("§k.+?(?:§[^lonmk]|$)");
 	private static final Pattern VALUE_PATTERN = Pattern.compile("\\b([\\d,.k]+)\\b");
 
-	private transient ItemStack stack;
+	private transient ItemReference stack;
 
 	protected final NumberSetting value = NumberSetting.create()
 		.name("Wert")
@@ -40,8 +41,8 @@ public class ItemValue implements ListEntry {
 	ItemValue() {}
 
 	ItemValue(ItemStack stack) {
-		this.stack = stack.copy();
-		this.stack.stackSize = 1;
+		this.stack = ItemReference.of(stack.copy());
+		this.stack.normalize(item -> item.stackSize = 1);
 	}
 
 	public boolean appliesTo(ItemStack stack) {
@@ -51,8 +52,8 @@ public class ItemValue implements ListEntry {
 		ItemStack is = stack.copy();
 		is.stackSize = 1;
 
-		String nbt = ItemUtil.serializeNBT(is);
-		return nbt.equals(ItemUtil.serializeNBT(this.stack)); // NOTE: better comparison
+		String nbt = ItemUtil.serialize(is);
+		return nbt.equals(this.stack.serialize()); // NOTE: better comparison
 	}
 
 	public static long autoDetect(ItemStack stack) {
@@ -101,26 +102,26 @@ public class ItemValue implements ListEntry {
 	@Override
 	public void load(JsonElement element) {
 		JsonObject data = element.getAsJsonObject();
-		this.stack = ItemUtil.fromNBT(data.get("nbt").getAsString());
+		this.stack = ItemUtil.deserialize(data.get("nbt").getAsString());
 		this.value.set(data.get("value").getAsInt());
 	}
 
 	@Override
 	public JsonElement encode() {
 		JsonObject data = new JsonObject();
-		data.addProperty("nbt", ItemUtil.serializeNBT(this.stack));
+		data.addProperty("nbt", this.stack.serialize());
 		data.addProperty("value", value.get());
 		return data;
 	}
 
 	@Override
 	public String getName() {
-		return stack.getDisplayName();
+		return stack.load().getDisplayName();
 	}
 
 	@Override
 	public ItemStack itemIcon() {
-		return stack;
+		return stack.load();
 	}
 
 	@Override

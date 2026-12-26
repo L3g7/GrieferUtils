@@ -46,7 +46,7 @@ public class GuiFarms extends GuiSearchable<Farm> {
 	private List<Farm> allCurrentFarms = new ArrayList<>();
 
 	public GuiFarms() {
-		super("§8§lFarmen", 7, GuiGrieferInfo.GUI, "Farm suchen...", Comparator.comparing(farm -> {
+		super("§8§lFarmen", 7, GuiGrieferInfo.GUI.get(), "Farm suchen...", Comparator.comparing(farm -> {
 			int spawnerCount = typeFiler == null ? farm.spawnerCount : farm.spawnerTypes.get(typeFiler);
 			return ((char) Short.MAX_VALUE - spawnerCount) + farm.name + farm.id;
 		}));

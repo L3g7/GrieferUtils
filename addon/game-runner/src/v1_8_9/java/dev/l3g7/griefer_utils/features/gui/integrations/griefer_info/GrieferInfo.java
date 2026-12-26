@@ -39,7 +39,7 @@ public class GrieferInfo extends Feature {
 		.name("GUI öffnen")
 		.icon("key")
 		.description("Die Taste, mit der das GUI geöffnet werden soll.")
-		.pressCallback(b -> {if (b) GuiGrieferInfo.GUI.open();});
+		.pressCallback(b -> {if (b) GuiGrieferInfo.GUI.get().open();});
 
 	private static final SwitchSetting profile = SwitchSetting.create()
 		.name("Griefer.Info-Link im Profil")
@@ -74,7 +74,7 @@ public class GrieferInfo extends Feature {
 			return;
 
 		String name = skull.getDisplayName().substring(2);
-		event.setItem(11, ItemUtil.fromNBT(String.format(openProfilNBT, name, name)));
+		event.setItem(11, ItemUtil.deserializeNow(String.format(openProfilNBT, name, name)));
 		profileLinks.putIfAbsent(name, CompletableFuture.supplyAsync(() ->
 			IO.read("https://griefer.info/grieferutils/profile-link-by-name?name=" + name).tryAsJsonString().ok()));
 	}

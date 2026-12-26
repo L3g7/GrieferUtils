@@ -20,6 +20,7 @@ import dev.l3g7.griefer_utils.core.misc.gui.elements.SelectButtonGroup.Selectabl
 import dev.l3g7.griefer_utils.core.misc.gui.elements.laby_polyfills.DrawUtils;
 import dev.l3g7.griefer_utils.core.settings.types.list.ListEntry;
 import dev.l3g7.griefer_utils.core.util.ItemUtil;
+import dev.l3g7.griefer_utils.core.util.ItemUtil.ItemReference;
 import dev.l3g7.griefer_utils.core.util.MinecraftUtil;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.item.ItemStack;
@@ -49,7 +50,7 @@ public class ChatMenuEntry implements ListEntry {
 	public Action action;
 	public Object command;
 	public IconType iconType;
-	public Object icon;
+	public Object icon; // null, File, String, ItemReference
 	public boolean enabled = true;
 
 	public static final Lazy<List<ChatMenuEntry>> DEFAULT_ENTRIES = new Lazy<>(() -> ImmutableList.of(
@@ -102,7 +103,7 @@ public class ChatMenuEntry implements ListEntry {
 	}
 
 	public ItemStack getIconAsItemStack() {
-		return icon != null ? (ItemStack) icon : MISSING_TEXTURE;
+		return icon != null ? ((ItemReference) icon).load() : MISSING_TEXTURE;
 	}
 
 	public void drawIcon(int x, int y, int w, int h) {
@@ -130,7 +131,7 @@ public class ChatMenuEntry implements ListEntry {
 		this.iconType = IconType.valueOf(data.get("icon_type").getAsString());
 
 		switch (this.iconType) {
-			case ITEM -> this.icon = ItemUtil.fromNBT(data.get("icon").getAsString());
+			case ITEM -> this.icon = ItemUtil.deserialize(data.get("icon").getAsString());
 			case IMAGE_FILE -> {
 				this.icon = new File(data.get("icon_name").getAsString());
 				ResourceLocation location = new ResourceLocation("griefer_utils", "icons/user_content/" + this.icon.hashCode() + ".png");
@@ -155,7 +156,7 @@ public class ChatMenuEntry implements ListEntry {
 		object.addProperty("icon_type", iconType.name());
 
 		switch (iconType) {
-			case ITEM -> object.addProperty("icon", ItemUtil.serializeNBT(getIconAsItemStack()));
+			case ITEM -> object.addProperty("icon", ((ItemReference) icon).serialize());
 			case IMAGE_FILE -> {
 				DynamicTexture t = (DynamicTexture) mc().getTextureManager().getTexture(new ResourceLocation("griefer_utils", "icons/user_content/" + icon.hashCode() + ".png"));
 				BufferedImage i = new BufferedImage(Reflection.get(t, "width"), Reflection.get(t, "height"), TYPE_INT_ARGB);

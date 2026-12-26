@@ -12,11 +12,11 @@ import dev.l3g7.griefer_utils.core.api.misc.ThreadFactory;
 import dev.l3g7.griefer_utils.core.events.AccountSwitchEvent;
 import dev.l3g7.griefer_utils.core.events.annotation_events.OnEnable;
 import dev.l3g7.griefer_utils.core.util.ItemUtil;
+import dev.l3g7.griefer_utils.core.util.ItemUtil.ItemReference;
 import io.netty.util.internal.ConcurrentSet;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.tileentity.TileEntityItemStackRenderer;
 import net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher;
-import net.minecraft.item.ItemStack;
 
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -32,7 +32,7 @@ public class AsyncSkullRenderer {
 	}
 
 	private static final ConcurrentSet<String> namesRequested = new ConcurrentSet<>();
-	private static final ConcurrentHashMap<String, ItemStack> requestedHeads = new ConcurrentHashMap<>();
+	private static final ConcurrentHashMap<String, ItemReference> requestedHeads = new ConcurrentHashMap<>();
 
 	public static void renderPlayerSkull(int x, int y) {
 		String token = mc().getSession().getToken();
@@ -40,7 +40,7 @@ public class AsyncSkullRenderer {
 	}
 
 	public synchronized static void renderSkull(int x, int y, String name) {
-		ItemStack stack = requestedHeads.get(name);
+		ItemReference stack = requestedHeads.get(name);
 		if (stack == null) {
 			requestSkull(name);
 			return;
@@ -55,7 +55,7 @@ public class AsyncSkullRenderer {
 
 		GlStateManager.color(1, 1, 1, 1);
 		GlStateManager.enableDepth();
-		TileEntityItemStackRenderer.instance.renderByItem(stack);
+		TileEntityItemStackRenderer.instance.renderByItem(stack.load());
 
 		GlStateManager.popMatrix();
 	}
@@ -63,7 +63,7 @@ public class AsyncSkullRenderer {
 	private static synchronized void requestSkull(String name) {
 		if (namesRequested.add(name)) {
 			ThreadFactory.run("GrieferUtils AsyncSkullRenderer", MIN_PRIORITY,
-				() -> requestedHeads.put(name, ItemUtil.fromNBT("{id:\"minecraft:skull\",Count:1b,tag:{SkullOwner:\"" + name + "\"},Damage:3s}")));
+				() -> requestedHeads.put(name, ItemUtil.deserialize("{id:\"minecraft:skull\",Count:1b,tag:{SkullOwner:\"" + name + "\"},Damage:3s}")));
 		}
 	}
 

@@ -32,7 +32,7 @@ public class GuiFilterItem extends GuiSearchable<ItemFilter> {
 	public void open() {
 		super.open();
 		currentCategory = null;
-		addItem((rows - 1) * 9, BACK_BUTTON, guiFreestuff::open);
+		addItem((rows - 1) * 9, BACK_BUTTON.load(), guiFreestuff::open);
 	}
 
 	@Override
@@ -52,7 +52,7 @@ public class GuiFilterItem extends GuiSearchable<ItemFilter> {
 				entryCount = entries.size();
 				allCurrentItems = new ArrayList<>(entries);
 				currentCategory = category;
-				addItem((rows - 1) * 9, BACK_BUTTON, () -> {
+				addItem((rows - 1) * 9, BACK_BUTTON.load(), () -> {
 					currentCategory = null;
 					entries.clear();
 					entries.addAll(allCurrentItems);

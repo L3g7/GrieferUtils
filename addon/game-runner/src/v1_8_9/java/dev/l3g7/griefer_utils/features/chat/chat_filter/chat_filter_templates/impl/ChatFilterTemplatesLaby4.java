@@ -24,6 +24,7 @@ import net.labymod.core.client.chat.advanced.edit.ChatConditionDraft;
 import net.labymod.core.client.chat.advanced.edit.ChatDialogSteps;
 import net.labymod.core.client.chat.advanced.edit.ChatRuleDraft;
 import net.labymod.core.client.chat.advanced.edit.ChatTabWizard;
+import net.labymod.core.client.gui.screen.activity.activities.ingame.chat.dialog.ChatConditionDialogActivity;
 import net.labymod.core.client.gui.screen.activity.activities.ingame.chat.dialog.ChatRuleDialogActivity;
 import net.labymod.core.client.gui.screen.activity.activities.ingame.chat.dialog.ChatTabWizardActivity;
 import net.labymod.core.client.gui.screen.activity.activities.ingame.chat.dialog.part.ChatDialogWidgets;
@@ -130,20 +131,26 @@ public class ChatFilterTemplatesLaby4 {
 		draft.include().addAll(Arrays.asList(template.contains));
 		draft.exclude().addAll(Arrays.asList(template.containsNot));
 
-		ChatRuleDraft rule;
 		var activity = Laby4Util.getActivity();
-		if (activity instanceof ChatRuleDialogActivity) {
-			ChatDialogSteps steps = Reflection.invoke(activity, "steps");
-			steps.choose(SOMETHING_ELSE, draft);
-			rule = Reflection.get(activity, "rule");
-		} else if (activity instanceof ChatTabWizardActivity) {
-			ChatTabWizard wizard = Reflection.get(activity, "wizard");
-			Reflection.invoke(wizard, "choose", SOMETHING_ELSE, draft);
-			rule = Reflection.get(wizard, "actions");
-		} else
-			throw new IllegalStateException();
+		ChatRuleDraft rule;
+		switch (activity) {
+			case ChatRuleDialogActivity ignored -> {
+				Reflection.<ChatDialogSteps>invoke(activity, "steps").choose(SOMETHING_ELSE, draft);
+				rule = Reflection.get(activity, "rule");
+			}
+			case ChatConditionDialogActivity ignored -> {
+				Reflection.<ChatDialogSteps>invoke(activity, "steps").choose(SOMETHING_ELSE, draft);
+				rule = null;
+			}
+			case ChatTabWizardActivity ignored -> {
+				ChatTabWizard wizard = Reflection.get(activity, "wizard");
+				Reflection.invoke(wizard, "choose", SOMETHING_ELSE, draft);
+				rule = Reflection.get(wizard, "actions");
+			}
+			case null, default -> throw new IllegalStateException("Unexpected activity: " + activity);
+		}
 
-		if (template.highlighting) {
+		if (template.highlighting && rule != null) {
 			rule.setHighlight(true);
 			rule.setColor(
 				// ARGB

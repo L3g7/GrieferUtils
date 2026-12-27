@@ -10,9 +10,11 @@ package dev.l3g7.griefer_utils.features.chat.outgoing;
 import dev.l3g7.griefer_utils.core.api.event_bus.EventListener;
 import dev.l3g7.griefer_utils.core.api.file_provider.Singleton;
 import dev.l3g7.griefer_utils.core.events.GuiScreenEvent.DrawScreenEvent;
+import dev.l3g7.griefer_utils.core.events.MessageEvent.MessageReceiveEvent;
 import dev.l3g7.griefer_utils.core.events.MessageEvent.MessageSendEvent;
 import dev.l3g7.griefer_utils.core.events.network.GrieferGamesPayloadEvent;
 import dev.l3g7.griefer_utils.core.events.network.ServerEvent.ServerSwitchEvent;
+import dev.l3g7.griefer_utils.core.misc.griefer_games.Citybuild;
 import dev.l3g7.griefer_utils.core.settings.types.SwitchSetting;
 import dev.l3g7.griefer_utils.features.Feature;
 import net.minecraft.client.gui.GuiChat;
@@ -75,6 +77,17 @@ public class PlotChatIndicator extends Feature {
 			if (!MessageSendEvent.post(newMessage))
 				player().sendChatMessage(newMessage);
 		}
+	}
+
+	@EventListener(triggerWhenDisabled = true)
+	public void onReceive(MessageReceiveEvent event) {
+		Citybuild citybuild = Citybuild.current();
+		if (!citybuild.hasPlots())
+			return;
+
+		// Update plot chat state
+		if (event.message.getFormattedText().matches("^§r§8\\[§r§6GrieferGames§r§8] §r§.Die Einstellung §r§.chat §r§.wurde (?:de)?aktiviert\\.§r$"))
+			plotchatState = event.message.getFormattedText().contains(" aktiviert");
 	}
 
 	@EventListener

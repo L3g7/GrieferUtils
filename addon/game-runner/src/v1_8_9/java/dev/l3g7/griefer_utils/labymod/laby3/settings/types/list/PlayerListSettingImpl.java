@@ -167,8 +167,8 @@ public class PlayerListSettingImpl extends ListSettingImpl<PlayerListEntry> {
 			return;
 		}
 
-		DrawUtils.drawTexture(x, y, 32, 64, 32, 64, size, size); // First layer
-		DrawUtils.drawTexture(x, y, 160, 64, 32, 64, size, size); // Second layer
+		DrawUtils.drawTexture(x, y, 32, 32, 32, 32, size, size); // First layer
+		DrawUtils.drawTexture(x, y, 160, 32, 32, 32, size, size); // Second layer
 	}
 
 }

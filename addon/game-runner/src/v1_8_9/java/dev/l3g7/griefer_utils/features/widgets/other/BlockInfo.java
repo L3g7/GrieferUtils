@@ -221,8 +221,10 @@ public class BlockInfo extends Widget {
 
 		@Override
 		public void render(RenderPhase phase, ScreenContext context, boolean isEditorContext, HudSize size) {
-			size.set((float) getWidth(), getHeight());
-			if (context != null) {
+			if (phase == RenderPhase.UPDATE_SIZE)
+				size.set((float) getWidth(), getHeight());
+
+			else if (context != null) {
 				this.renderEntireBackground(context, size);
 				BlockInfo.this.draw(0, 0, isEditorContext);
 			}

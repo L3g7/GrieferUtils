@@ -93,22 +93,18 @@ public class ToolSaver extends Feature {
 		if (previousScreen == null || event.itemStack == null)
 			return;
 
+		if (event.itemStack.isItemStackDamageable()) {
+			if (!isExcluded(event.itemStack)) {
+				exclusions.add(new ToolExclusion(event.itemStack));
+				exclusions.notifyChange();
+			} else
+				labyBridge.notify("§e§lFehler ⚠", "§eDieses Item ist bereits ausgenommen!");
+		} else
+			labyBridge.notify("§e§lFehler ⚠", "§eDieses Item ist nicht vom Werkzeug-Saver betroffen!");
+
 		mc().displayGuiScreen(previousScreen);
 		previousScreen = null;
 		event.cancel();
-
-		if (!event.itemStack.isItemStackDamageable()) {
-			labyBridge.notify("§e§lFehler ⚠", "§eDieses Item ist nicht vom Werkzeug-Saver betroffen!");
-			return;
-		}
-
-		if (isExcluded(event.itemStack)) {
-			labyBridge.notify("§e§lFehler ⚠", "§eDieses Item ist bereits ausgenommen!");
-			return;
-		}
-
-		exclusions.add(new ToolExclusion(event.itemStack));
-		exclusions.notifyChange();
 	}
 
 	// Helpers

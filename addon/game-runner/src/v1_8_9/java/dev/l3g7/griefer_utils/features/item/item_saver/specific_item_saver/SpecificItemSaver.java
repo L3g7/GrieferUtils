@@ -96,9 +96,9 @@ public class SpecificItemSaver extends Feature {
 		if (previousScreen == null || event.itemStack == null)
 			return;
 
-		mc().displayGuiScreen(previousScreen);
 		entries.add(new ItemProtection(event.itemStack));
 		entries.notifyChange();
+		mc().displayGuiScreen(previousScreen);
 		previousScreen = null;
 		event.cancel();
 	}

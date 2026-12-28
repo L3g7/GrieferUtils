@@ -96,9 +96,9 @@ public class InventoryValue extends Widget {
 		if (previousScreen == null || event.itemStack == null)
 			return;
 
-		mc().displayGuiScreen(previousScreen);
 		entries.add(new ItemValue(event.itemStack));
 		entries.notifyChange();
+		mc().displayGuiScreen(previousScreen);
 		previousScreen = null;
 		event.cancel();
 	}

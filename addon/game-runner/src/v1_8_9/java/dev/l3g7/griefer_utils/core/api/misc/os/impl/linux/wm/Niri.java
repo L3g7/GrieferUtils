@@ -10,9 +10,7 @@ package dev.l3g7.griefer_utils.core.api.misc.os.impl.linux.wm;
 import com.google.gson.JsonElement;
 import dev.l3g7.griefer_utils.core.api.bridges.Bridge.ExclusiveTo;
 import dev.l3g7.griefer_utils.core.api.file_provider.Singleton;
-import dev.l3g7.griefer_utils.core.api.misc.os.impl.linux.Linux.WindowManager;
 import net.minecraft.client.Minecraft;
-import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.opengl.Display;
 import org.spongepowered.asm.mixin.Mixin;
@@ -28,41 +26,32 @@ import java.util.stream.StreamSupport;
 
 import static dev.l3g7.griefer_utils.core.api.bridges.Bridge.Version.LABY_3;
 import static dev.l3g7.griefer_utils.core.api.bridges.Bridge.Version.LABY_4;
-import static dev.l3g7.griefer_utils.core.api.misc.os.impl.linux.wm.WMUtil.shell;
 
 @Singleton
-public class Niri implements WindowManager {
+public class Niri extends CLIWindowManager {
 
 	@Override
-	public @Nullable String getWindowMaximizeErrorMessage() {
-		return null;
-	}
+	public void maximizeWindow0() throws IOException, InterruptedException, TimeoutException {
+		String appId = "minecraft-" + ManagementFactory.getRuntimeMXBean().getName().split("@")[0];
 
-	@Override
-	public void maximizeWindow() {
-		try {
-			String appId = "minecraft-" + ManagementFactory.getRuntimeMXBean().getName().split("@")[0];
+		Optional<Long> windowId = StreamSupport.stream(shell("niri msg --json windows").asJsonArray().spliterator(), false)
+			.map(JsonElement::getAsJsonObject)
+			.filter(e -> e.has("app_id") && !e.get("app_id").isJsonNull()
+				&& e.get("app_id").getAsString().equals(appId))
+			.map(e -> e.get("id").getAsLong())
+			.findAny();
 
-			Optional<Long> windowId = StreamSupport.stream(shell("niri msg --json windows").asJsonArray().spliterator(), false)
-				.map(JsonElement::getAsJsonObject)
-				.filter(e -> e.has("app_id") && !e.get("app_id").isJsonNull()
-					&& e.get("app_id").getAsString().equals(appId))
-				.map(e -> e.get("id").getAsLong())
-				.findAny();
+		//noinspection SimplifyOptionalCallChains // Not available in Java 8
+		if (!windowId.isPresent())
+			throw new IllegalStateException("No window match");
 
-			if (windowId.isEmpty())
-				throw new IllegalStateException("No window match");
-
-			String res = shell("niri msg action set-window-width --id " + windowId.get() + " 100%").asString().trim();
-			if (!res.isEmpty()) // niri prints nothing on success
-				throw new IllegalStateException("Response: '" + res + "'");
-		} catch (InterruptedException | TimeoutException | IOException e) {
-			throw new RuntimeException(e);
-		}
+		String res = shell("niri msg action set-window-width --id " + windowId.get() + " 100%").asString().trim();
+		if (!res.isEmpty()) // niri prints nothing on success
+			throw new IllegalStateException("Response: '" + res + "'");
 	}
 
 	// Set Window app ID for better window detection
-	// Matching the PID does not work for every WM (kms)
+	// Matching the PID does not work for Niri (kms)
 	// See https://github.com/niri-wm/niri/issues/2563
 
 	@ExclusiveTo(LABY_3)

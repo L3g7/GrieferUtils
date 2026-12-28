@@ -16,13 +16,16 @@ import org.lwjgl.opengl.Display;
 
 import java.io.File;
 
+import static dev.l3g7.griefer_utils.core.api.bridges.Bridge.Version.LABY_4;
+
 @Bridged
 public interface OS {
 
 	OS OS = FileProvider.getBridge(OS.class);
 
 	default void maximizeWindow() {
-		TickScheduler.sync(() -> GLFW.glfwMaximizeWindow(Display.getWindowHandle()));
+		if (LABY_4.isActive())
+			TickScheduler.sync(() -> GLFW.glfwMaximizeWindow(Display.getWindowHandle()));
 	}
 
 	@Nullable File chooseImageFile();

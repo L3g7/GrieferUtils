@@ -161,12 +161,6 @@ public class PlayerListSettingImpl extends ListSettingImpl<PlayerListEntry> {
 		}
 
 		DrawUtils.bindTexture(e.getSkin());
-
-		if (!e.isJava()) {
-			DrawUtils.drawTexture(x, y, 0, 0, 256, 256, size, size);
-			return;
-		}
-
 		DrawUtils.drawTexture(x, y, 32, 32, 32, 32, size, size); // First layer
 		DrawUtils.drawTexture(x, y, 160, 32, 32, 32, size, size); // Second layer
 	}

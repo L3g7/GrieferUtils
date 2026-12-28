@@ -13,26 +13,21 @@ import dev.l3g7.griefer_utils.core.api.util.io.IO;
 import dev.l3g7.griefer_utils.core.misc.player_resolver.xbox.XboxProfile;
 import dev.l3g7.griefer_utils.core.misc.player_resolver.xbox.XboxProfileResolver;
 
-import java.io.IOException;
-
 import static dev.l3g7.griefer_utils.core.misc.player_resolver.PlayerResolver.Result.FOUND;
 
 /**
  * Resolution strategy:
  * 1. Resolve using mc-api.io
- * 2. If this fails, verify existence using playerdb.co
- * 3. If the entry exists, resolve using official XBOX API
- * 4. If this fails, use partial results from playerdb.co
+ * 2. If this fails, resolve using playerdb.co and GeyserMC
+ * 3. If this fails, resolve using official XBOX API and GeyserMC
  */
 class BedrockPlayerResolver extends PlayerResolver {
 
 	protected static Result load(PlayerListEntry entry) {
 		return Result.get(() -> {
 			tryLoadFromMcAPI(entry);
-
-			Result partialRes = loadFromPlayerDB(entry);
-			tryLoadFromXbox(entry);
-			return partialRes;
+			tryLoadFromPlayerDB(entry);
+			return loadFromXbox(entry);
 		});
 	}
 
@@ -45,19 +40,19 @@ class BedrockPlayerResolver extends PlayerResolver {
 			checkHttpCode(op);
 
 			JsonObject profile = op.asJsonObject();
-			entry.name = profile.get("name").getAsString();
-			entry.id = profile.get("uuid").getAsString();
+			entry.name = "!" + profile.get("name").getAsString();
+			entry.id = profile.get("xuid").getAsString();
 
 			String url = profile.getAsJsonObject("decodedTexture").getAsJsonObject("textures").getAsJsonObject("SKIN").get("url").getAsString();
-			loadBedrockAvatar(entry, IO.read(url).asBytes());
+			loadSkin(entry, url);
 		});
 	}
 
 	/**
-	 * PlayerDB doesn't provide the skin, but since xbox has a low rate-limit, it is used to verify the existence.
+	 * PlayerDB for name and XUID, GeyserMC for skin.
 	 */
-	private static Result loadFromPlayerDB(PlayerListEntry entry) {
-		return Result.get(() -> {
+	private static void tryLoadFromPlayerDB(PlayerListEntry entry) {
+		Result.tryLoad(() -> {
 			JsonObject data = IO.read("https://playerdb.co/api/player/xbox/" + getNameOrUUID(entry))
 				.asJsonObject();
 
@@ -72,27 +67,40 @@ class BedrockPlayerResolver extends PlayerResolver {
 			entry.id = profile.get("id").getAsString();
 			entry.name = "!" + profile.get("username").getAsString().replace(' ', '+');
 
-			return FOUND;
+			JsonObject skin = IO.read("https://api.geysermc.org/v2/skin/" + entry.id).asJsonObject();
+			if (skin.has("texture_id")) {
+				String textureId = skin.get("texture_id").getAsString();
+				loadSkin(entry, "https://textures.minecraft.net/texture/" + textureId);
+			}
 		});
 	}
 
-	private static void tryLoadFromXbox(PlayerListEntry entry) throws IOException {
-		if (!XboxProfileResolver.isAvailable())
-			return;
+	/**
+	 * XBOX API for name and XUID, GeyserMC for skin.
+	 */
+	private static Result loadFromXbox(PlayerListEntry entry) {
+		return Result.get(() -> {
+			if (!XboxProfileResolver.isAvailable())
+				throw ERR_INVALID;
 
-		XboxProfile profile = entry.id == null
-			? XboxProfileResolver.getProfileByGamerTag(entry.name.substring(1))
-			: XboxProfileResolver.getProfileByXUID(entry.id);
+			XboxProfile profile = entry.id == null
+				? XboxProfileResolver.getProfileByGamerTag(entry.name.substring(1))
+				: XboxProfileResolver.getProfileByXUID(entry.id);
 
-		if (profile == null)
-			throw ERR_NOT_FOUND;
+			if (profile == null)
+				throw ERR_NOT_FOUND;
 
-		entry.id = profile.id;
-		entry.name = "!" + profile.displayName.replace(' ', '+');
+			entry.id = profile.id;
+			entry.name = "!" + profile.displayName.replace(' ', '+');
 
-		String url = profile.avatar + "&height=128&width=128";
-		loadBedrockAvatar(entry, IO.read(url).asBytes());
-		throw OK_FOUND;
+			JsonObject skin = IO.read("https://api.geysermc.org/v2/skin/" + entry.id).asJsonObject();
+			if (skin.has("texture_id")) {
+				String textureId = skin.get("texture_id").getAsString();
+				loadSkin(entry, "https://textures.minecraft.net/texture/" + textureId);
+			}
+
+			return FOUND;
+		});
 	}
 
 }

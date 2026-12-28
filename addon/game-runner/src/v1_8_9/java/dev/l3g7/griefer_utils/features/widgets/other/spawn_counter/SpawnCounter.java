@@ -414,12 +414,6 @@ public class SpawnCounter extends Widget { // NOTE: cleanup
 				}
 
 				DrawUtils.bindTexture(e.getSkin());
-
-				if (!e.isJava()) {
-					DrawUtils.drawTexture(x, y, 0, 0, 256, 256, 8, 8);
-					return;
-				}
-
 				DrawUtils.drawTexture(x, y, 32, 32, 32, 32, 8, 8); // First layer
 				DrawUtils.drawTexture(x, y, 160, 32, 32, 32, 8, 8); // Second layer
 			}

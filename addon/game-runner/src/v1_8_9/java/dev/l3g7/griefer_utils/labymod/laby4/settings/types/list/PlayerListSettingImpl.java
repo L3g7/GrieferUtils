@@ -48,11 +48,8 @@ public class PlayerListSettingImpl extends ListSettingImpl<PlayerListEntry> {
 		if (entry.getSkin() == null)
 			return super.buildIcon(entry);
 
-		if (entry.isJava()) {
-			if (entry.isValid() || entry.getId() == null)
-				return Icon.head((ResourceLocation) entry.getSkin());
-		} else
-			return Icon.texture((ResourceLocation) entry.getSkin());
+		if (entry.isValid() || entry.getId() == null)
+			return Icon.head((ResourceLocation) entry.getSkin());
 
 		return super.buildIcon(entry);
 	}

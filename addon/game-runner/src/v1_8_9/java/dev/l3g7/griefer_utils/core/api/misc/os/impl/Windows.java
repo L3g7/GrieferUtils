@@ -35,6 +35,11 @@ import static dev.l3g7.griefer_utils.core.api.bridges.Bridge.Version.WINDOWS;
 public class Windows implements OS {
 
 	@Override
+	public @Nullable String getWindowMaximizeErrorMessage() {
+		return null;
+	}
+
+	@Override
 	public void maximizeWindow() {
 		if (LABY_4.isActive()) {
 			OS.super.maximizeWindow();

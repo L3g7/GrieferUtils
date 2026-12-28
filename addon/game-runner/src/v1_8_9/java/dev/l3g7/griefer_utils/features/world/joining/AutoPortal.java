@@ -56,6 +56,16 @@ public class AutoPortal extends Feature {
 
 	private boolean joined = false;
 
+	public void init() {
+		String error = OS.getWindowMaximizeErrorMessage();
+		if (error != null) {
+			maximize.name("§c§o§m" + maximize.name())
+				.description("§c§o" + error)
+				.callback(v -> { if (v) maximize.set(false); })
+				.set(false);
+		}
+	}
+
 	@EventListener
 	public void onServerJoinStart(ServerJoinEvent event) {
 		joined = false;
@@ -83,7 +93,7 @@ public class AutoPortal extends Feature {
 		if (join.get())
 			TickScheduler.runNextClientTick(() -> mc().displayGuiScreen(new GuiConnecting(new GuiMainMenu(), mc(), new ServerData("GrieferGames", "griefergames.net", false))));
 
-		if (maximize.get())
+		if (maximize.get() && OS.getWindowMaximizeErrorMessage() == null)
 			TickScheduler.runNextClientTick(OS::maximizeWindow);
 	}
 

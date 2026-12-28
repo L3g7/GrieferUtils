@@ -23,6 +23,13 @@ public interface OS {
 
 	OS OS = FileProvider.getBridge(OS.class);
 
+	default @Nullable String getWindowMaximizeErrorMessage() {
+		if (LABY_4.isActive())
+			return null;
+		else
+			return "Maximierung ist für " + System.getProperty("os.name") + " nur mit LabyMod 4 implementiert.";
+	}
+
 	default void maximizeWindow() {
 		if (LABY_4.isActive())
 			TickScheduler.sync(() -> GLFW.glfwMaximizeWindow(Display.getWindowHandle()));

@@ -49,14 +49,13 @@ public class PlayerListEntry implements ListEntry {
 		this.name = name;
 		this.id = id;
 		this.isLoaded = false;
-		PlayerResolver.resolve(this);
 	}
 
 	public static PlayerListEntry fromName(String name) {
 		if (!UNFORMATTED_PLAYER_NAME_PATTERN.matcher(name).matches())
 			return INVALID_PLAYER;
 
-		return NAME_LOOKUP_MAP.computeIfAbsent(name, k -> new PlayerListEntry(name, null));
+		return lookup(name, false);
 	}
 
 	public static PlayerListEntry fromUUID(String uuid) {
@@ -64,8 +63,22 @@ public class PlayerListEntry implements ListEntry {
 		if (!UUID_PATTERN.matcher(uuid).matches())
 			return INVALID_PLAYER;
 
-		String id = uuid;
-		return UUID_LOOKUP_MAP.computeIfAbsent(uuid, k -> new PlayerListEntry(null, id));
+		return lookup(uuid, true);
+	}
+
+	private static PlayerListEntry lookup(String key, boolean isUuid) {
+		Map<String, PlayerListEntry> lookupMap = isUuid ? UUID_LOOKUP_MAP : NAME_LOOKUP_MAP;
+		PlayerListEntry cached = lookupMap.get(key);
+		if (cached != null)
+			return cached;
+
+		PlayerListEntry entry = new PlayerListEntry(isUuid ? null : key, isUuid ? key : null);
+		cached = lookupMap.putIfAbsent(key, entry);
+		if (cached != null)
+			return cached;
+
+		PlayerResolver.resolve(entry);
+		return entry;
 	}
 
 	public String getId() {

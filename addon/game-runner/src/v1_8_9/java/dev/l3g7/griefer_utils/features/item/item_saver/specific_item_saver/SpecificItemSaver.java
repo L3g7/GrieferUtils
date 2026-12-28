@@ -91,7 +91,7 @@ public class SpecificItemSaver extends Feature {
 		MinecraftUtil.closeClientsideGUI();
 	}
 
-	@EventListener
+	@EventListener(triggerWhenDisabled = true)
 	private void onAddItem(WindowClickEvent event) {
 		if (previousScreen == null || event.itemStack == null)
 			return;

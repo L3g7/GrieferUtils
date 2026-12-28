@@ -101,7 +101,7 @@ public class ListSettingImpl<E extends ListEntry> extends ControlElement impleme
 
 		CategorySetting wrapper = CategorySetting.create()
 			.name(self.getDisplayName())
-			.description(self.getDescriptionText())
+			.description(self.getDescriptionText() == null ? new String[0] : new String[]{self.getDescriptionText()})
 			.subSettings(setting);
 
 		Reflection.set(wrapper, "iconData", self.getIconData());

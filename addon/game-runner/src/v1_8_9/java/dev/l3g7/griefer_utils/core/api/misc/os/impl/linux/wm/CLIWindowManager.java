@@ -7,6 +7,7 @@
 
 package dev.l3g7.griefer_utils.core.api.misc.os.impl.linux.wm;
 
+import dev.l3g7.griefer_utils.core.api.bridges.Bridge.Fallback;
 import dev.l3g7.griefer_utils.core.api.misc.os.impl.linux.Linux.WindowManager;
 import dev.l3g7.griefer_utils.core.api.util.io.IO;
 import dev.l3g7.griefer_utils.core.api.util.io.ReadOperation;
@@ -22,6 +23,7 @@ import static java.util.concurrent.TimeUnit.SECONDS;
 /**
  * A WM that is accessed with a CLI and needs a sandbox escape when running under Flatpak.
  */
+@Fallback
 public abstract class CLIWindowManager implements WindowManager {
 
 	private static final boolean NEEDS_SANDBOX_ESCAPE = Files.exists(Paths.get("/.flatpak-info"));

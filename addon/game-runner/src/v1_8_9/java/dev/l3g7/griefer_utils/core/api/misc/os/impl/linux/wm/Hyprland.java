@@ -9,6 +9,7 @@ package dev.l3g7.griefer_utils.core.api.misc.os.impl.linux.wm;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import dev.l3g7.griefer_utils.core.api.bridges.Bridge.Fallback;
 import dev.l3g7.griefer_utils.core.api.file_provider.Singleton;
 import joptsimple.internal.Strings;
 
@@ -21,6 +22,7 @@ import java.util.List;
 import java.util.concurrent.TimeoutException;
 import java.util.stream.StreamSupport;
 
+@Fallback
 @Singleton
 public class Hyprland extends CLIWindowManager {
 

@@ -9,6 +9,7 @@ package dev.l3g7.griefer_utils.core.api.misc.os.impl.linux.wm;
 
 import com.google.gson.JsonElement;
 import dev.l3g7.griefer_utils.core.api.bridges.Bridge.ExclusiveTo;
+import dev.l3g7.griefer_utils.core.api.bridges.Bridge.Fallback;
 import dev.l3g7.griefer_utils.core.api.file_provider.Singleton;
 import net.minecraft.client.Minecraft;
 import org.lwjgl.glfw.GLFW;
@@ -27,6 +28,7 @@ import java.util.stream.StreamSupport;
 import static dev.l3g7.griefer_utils.core.api.bridges.Bridge.Version.LABY_3;
 import static dev.l3g7.griefer_utils.core.api.bridges.Bridge.Version.LABY_4;
 
+@Fallback
 @Singleton
 public class Niri extends CLIWindowManager {
 
